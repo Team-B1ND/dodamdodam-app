@@ -67,6 +67,13 @@ private val assistiveLabel = ColorProvider(Color(0xFF5D5F60), Color(0xFF9B9D9F))
 private val pagePreference = intPreferencesKey("aid_page")
 private val requestedPage = ActionParameters.Key<Int>("page")
 
+private val carouselMaxHeight = 250.dp
+private val listHeaderHeight = 52.dp
+private val listRowHeight = 56.dp
+private val listRowSpacing = 8.dp
+private const val listMaxRows = 5
+private val listMaxHeight = listHeaderHeight + listRowHeight * listMaxRows + listRowSpacing * (listMaxRows - 1)
+
 class AidWidgetProvider : GlanceAppWidgetReceiver() {
   override val glanceAppWidget: GlanceAppWidget = AidWidget()
 
@@ -114,25 +121,37 @@ private fun openApp(context: Context, app: AidWidgetApp) = openDodam(context, "a
 @Composable
 private fun AidWidgetContent(context: Context, widgetId: Int, data: AidWidgetData, savedPage: Int) {
   val size = LocalSize.current
-  val base = GlanceModifier.fillMaxSize().appWidgetBackground()
-    .background(WidgetColors.card).cornerRadius(22.dp)
-  if (size.width < 110.dp || size.height < 142.dp) {
-    Shortcut(context, widgetId, data.selected, base)
-    return
-  }
-
+  val shortcut = size.width < 110.dp || size.height < 142.dp
   val wide = size.width >= 280.dp
   val large = wide && size.height >= 280.dp
-  val apps = data.apps.sortedBy { it.appId != data.selected?.appId }
 
-  Column(modifier = base.padding(8.dp)) {
-    Header(context, showMore = wide)
-    Spacer(GlanceModifier.height(12.dp))
-    Box(modifier = GlanceModifier.fillMaxWidth().defaultWeight(), contentAlignment = Alignment.Center) {
-      when {
-        apps.isEmpty() -> EmptyContent(context, wide)
-        large -> AppList(context, apps)
-        else -> Carousel(context, apps, savedPage, wide)
+  val maximumContentHeight = when {
+    shortcut -> 142.dp
+    large -> listMaxHeight
+    else -> carouselMaxHeight
+  }
+  val contentHeight = minOf(size.height, maximumContentHeight)
+  val card = GlanceModifier.background(WidgetColors.card).cornerRadius(22.dp)
+  val frame = GlanceModifier.fillMaxSize().appWidgetBackground()
+  val content = GlanceModifier.fillMaxWidth().height(contentHeight)
+
+  // Launchers can still allocate extra rows to narrow widgets. Keep the card at its supported height.
+  Box(modifier = if (large) frame.then(card) else frame, contentAlignment = Alignment.TopCenter) {
+    if (shortcut) {
+      Shortcut(context, widgetId, data.selected, content.then(card))
+    } else {
+      val apps = data.apps.sortedBy { it.appId != data.selected?.appId }
+      val panel = if (large) content else content.then(card)
+      Column(modifier = panel.padding(8.dp)) {
+        Header(context, showMore = wide)
+        Spacer(GlanceModifier.height(12.dp))
+        Box(modifier = GlanceModifier.fillMaxWidth().defaultWeight(), contentAlignment = Alignment.Center) {
+          when {
+            apps.isEmpty() -> EmptyContent(context, wide)
+            large -> AppList(context, apps, contentHeight - listHeaderHeight)
+            else -> Carousel(context, apps, savedPage, wide)
+          }
+        }
       }
     }
   }
@@ -236,14 +255,15 @@ private fun PageDots(page: Int, count: Int) {
 }
 
 @Composable
-private fun AppList(context: Context, apps: List<AidWidgetApp>) {
-  val rowCount = ((LocalSize.current.height.value - 52) / 56).toInt().coerceIn(1, 5)
+private fun AppList(context: Context, apps: List<AidWidgetApp>, availableHeight: Dp) {
+  val rowCount = ((availableHeight + listRowSpacing) / (listRowHeight + listRowSpacing))
+    .toInt().coerceIn(1, listMaxRows)
   val visibleApps = apps.take(rowCount)
   Column(modifier = GlanceModifier.fillMaxSize()) {
     visibleApps.forEachIndexed { index, app ->
-      if (index > 0) Spacer(GlanceModifier.defaultWeight())
+      if (index > 0) Spacer(GlanceModifier.height(listRowSpacing))
       Row(
-        modifier = GlanceModifier.fillMaxWidth().height(56.dp).clickable(actionStartActivity(openApp(context, app))),
+        modifier = GlanceModifier.fillMaxWidth().height(listRowHeight).clickable(actionStartActivity(openApp(context, app))),
         verticalAlignment = Alignment.CenterVertically,
       ) {
         AppIcon(context, app, 40.dp, 10.dp)
