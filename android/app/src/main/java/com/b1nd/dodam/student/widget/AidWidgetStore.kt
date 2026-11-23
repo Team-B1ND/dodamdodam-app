@@ -1,7 +1,6 @@
 package com.b1nd.dodam.student.widget
 
 import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Context
 import android.content.SharedPreferences
 import kotlinx.coroutines.channels.awaitClose
@@ -48,8 +47,9 @@ internal object AidWidgetStore {
     val preferences = preferences(context)
     val editor = preferences.edit().putString(APPS_KEY, serialized)
     val names = apps.associate { it.appId to it.name }
-    AppWidgetManager.getInstance(context)
-      .getAppWidgetIds(ComponentName(context, AidWidgetProvider::class.java))
+    val manager = AppWidgetManager.getInstance(context)
+    AidWidgetVariant.entries.asSequence()
+      .flatMap { manager.getAppWidgetIds(it.component(context)).asSequence() }
       .forEach { widgetId ->
         val selectedId = preferences.getString(idKey(widgetId), null)
         names[selectedId]?.let { editor.putString(nameKey(widgetId), it) }

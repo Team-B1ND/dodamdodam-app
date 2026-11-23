@@ -2,7 +2,6 @@ package com.b1nd.dodam.student.widget
 
 import android.app.Activity
 import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.res.ColorStateList
@@ -231,7 +230,7 @@ class AidWidgetConfigureActivity : Activity() {
   }
 
   private fun hasValidWidget(): Boolean = widgetId != AppWidgetManager.INVALID_APPWIDGET_ID &&
-    AppWidgetManager.getInstance(this).getAppWidgetInfo(widgetId)?.provider == ComponentName(this, AidWidgetProvider::class.java)
+    AidWidgetVariant.of(this, widgetId) != null
 
   private fun resultIntent() = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
   private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
