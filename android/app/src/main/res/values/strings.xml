@@ -25,12 +25,12 @@
   <string name="aid_widget_open_settings">위젯 설정 열기</string>
   <string name="aid_widget_select">서비스 선택</string>
   <string name="aid_widget_preview_service">AID 서비스</string>
-  <string name="aid_widget_configure_title">AID 위젯</string>
-  <string name="aid_widget_configure_description">홈 화면에서 바로 열 서비스를 선택해주세요. 위젯마다 다른 서비스를 선택할 수 있어요.</string>
+  <string name="aid_widget_configure_title">위젯 설정</string>
+  <string name="aid_widget_configure_description">바로가기로 열 미니앱 하나를 골라 주세요.</string>
+  <string name="aid_widget_configure_back">뒤로 가기</string>
+  <string name="aid_widget_configure_save">저장</string>
   <string name="aid_widget_empty_catalogue">아직 이 기기에 저장된 AID 서비스 목록이 없어요.\n도담도담을 열어 로그인한 뒤 이 화면으로 돌아와 주세요.</string>
-  <string name="aid_widget_refresh_hint">원하는 서비스가 없다면 도담도담을 열고 이 화면으로 돌아와 주세요.</string>
   <string name="aid_widget_open_app">도담도담 열기</string>
-  <string name="aid_widget_current_service">%1$s · 현재 서비스</string>
   <string name="aid_widget_saving">위젯을 설정하고 있어요…</string>
   <string name="aid_widget_save_error">위젯을 저장하지 못했어요. 서비스를 다시 선택해주세요.</string>
   <string name="meal_widget_preview_title">점심</string>
