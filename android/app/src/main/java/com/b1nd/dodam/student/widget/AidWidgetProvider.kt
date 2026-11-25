@@ -185,7 +185,7 @@ private fun AidWidgetContent(
         Spacer(GlanceModifier.height(if (contentHeight < carouselCompactHeight) 6.dp else 12.dp))
         Box(modifier = GlanceModifier.fillMaxWidth().defaultWeight(), contentAlignment = Alignment.Center) {
           when {
-            apps.isEmpty() -> EmptyContent(context, wide)
+            apps.isEmpty() -> EmptyContent(context, wide, data.needsAppSelection)
             large -> AppList(context, apps, contentHeight - listHeaderHeight)
             else -> Carousel(context, apps, savedPage, wide)
           }
@@ -337,10 +337,11 @@ private fun AppList(context: Context, apps: List<AidWidgetApp>, availableHeight:
 }
 
 @Composable
-private fun EmptyContent(context: Context, wide: Boolean) {
+private fun EmptyContent(context: Context, wide: Boolean, needsAppSelection: Boolean) {
   val size = if (wide) 44.dp else 32.dp
+  val destination = if (needsAppSelection) "aid-widget-settings" else "aid"
   Column(
-    modifier = GlanceModifier.fillMaxSize().clickable(actionStartActivity(openDodam(context, "aid"))),
+    modifier = GlanceModifier.fillMaxSize().clickable(actionStartActivity(openDodam(context, destination))),
     horizontalAlignment = Alignment.CenterHorizontally,
     verticalAlignment = Alignment.CenterVertically,
   ) {
@@ -354,11 +355,18 @@ private fun EmptyContent(context: Context, wide: Boolean) {
     }
     Spacer(GlanceModifier.height(if (wide) 8.dp else 6.dp))
     Text(
-      context.getString(if (wide) R.string.aid_widget_empty_message else R.string.aid_widget_empty_message_small),
+      context.getString(when {
+        needsAppSelection -> R.string.aid_widget_no_selected_apps
+        wide -> R.string.aid_widget_empty_message
+        else -> R.string.aid_widget_empty_message_small
+      }),
       style = TextStyle(color = WidgetColors.alternativeLabel, fontSize = if (wide) 13.sp else 12.sp, textAlign = TextAlign.Center),
     )
     Spacer(GlanceModifier.height(6.dp))
-    Text(context.getString(R.string.aid_widget_retry), style = TextStyle(color = assistiveLabel, fontSize = 11.sp))
+    Text(
+      context.getString(if (needsAppSelection) R.string.aid_widget_open_settings else R.string.aid_widget_retry),
+      style = TextStyle(color = assistiveLabel, fontSize = 11.sp, textAlign = TextAlign.Center),
+    )
   }
 }
 

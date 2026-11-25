@@ -515,3 +515,30 @@ test("iOS keeps the existing mini-app launch screen behind the same public link"
     name: "InAppLaunch", params: { appId: "Mixed+Case" },
   });
 });
+
+test("the widget settings link opens above the AID tab on Android only", () => {
+  const url = "dodamdodam://aid-widget-settings";
+  const state = resolveDeepLink(url);
+  assert.equal(state.routes[0].state.routes[0].name, "Aid");
+  assert.equal(stackDestination(state).name, "AidWidgetSettings");
+  assert.equal(loadNavigation("ios").resolver.resolveDeepLink(url), null);
+});
+
+test("widget settings preserve the difference between automatic and empty app selections", async () => {
+  const writes = [];
+  const { getAidWidgetSettings, saveAidWidgetSelection, supportsAidWidgetSettings } =
+    loadTypeScript("src/shared/lib/widget/aidWidget.ts", {
+      "react-native": {
+        NativeModules: { AidWidget: {
+          getSettings: async () => JSON.stringify({ apps: [], selectedAppIds: null }),
+          setSelectedApps: async json => { writes.push(JSON.parse(json)); },
+        } },
+        Platform: { OS: "android" },
+      },
+    });
+  assert.equal(supportsAidWidgetSettings, true);
+  assert.equal((await getAidWidgetSettings()).selectedAppIds, null);
+  await saveAidWidgetSelection(["FirstApp"]);
+  await saveAidWidgetSelection([]);
+  assert.deepEqual(writes, [["FirstApp"], []]);
+});

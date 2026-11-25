@@ -26,6 +26,7 @@ export const deepLinkConfig = {
     Notification: "notifications",
     OutSleepingApply: "out-sleeping/apply",
     [aidServiceScreen]: `${aidServicePath}/:appId`,
+    ...(Platform.OS === "android" ? { AidWidgetSettings: "aid-widget-settings" } : {}),
 
     NightStudyApply: {
       path: "night-study/apply",

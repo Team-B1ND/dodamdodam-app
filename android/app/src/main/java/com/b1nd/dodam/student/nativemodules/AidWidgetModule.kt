@@ -20,12 +20,28 @@ class AidWidgetModule(reactContext: ReactApplicationContext) : ReactContextBaseJ
   override fun getName() = "AidWidget"
 
   @ReactMethod
-  fun updateApps(appsJson: String, promise: Promise) {
+  fun updateApps(appsJson: String, promise: Promise) = execute(promise) {
+    AidWidgetStore.updateApps(reactApplicationContext, appsJson)
+    AidWidget().updateAll(reactApplicationContext)
+    null
+  }
+
+  @ReactMethod
+  fun getSettings(promise: Promise) = execute(promise) {
+    AidWidgetStore.settings(reactApplicationContext)
+  }
+
+  @ReactMethod
+  fun setSelectedApps(idsJson: String, promise: Promise) = execute(promise) {
+    AidWidgetStore.setSelectedApps(reactApplicationContext, idsJson)
+    AidWidget().updateAll(reactApplicationContext)
+    null
+  }
+
+  private fun execute(promise: Promise, operation: suspend () -> String?) {
     scope.launch {
       try {
-        AidWidgetStore.updateApps(reactApplicationContext, appsJson)
-        AidWidget().updateAll(reactApplicationContext)
-        promise.resolve(null)
+        promise.resolve(operation())
       } catch (error: CancellationException) {
         throw error
       } catch (error: Exception) {

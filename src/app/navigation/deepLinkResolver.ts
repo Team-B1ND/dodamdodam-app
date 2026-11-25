@@ -11,6 +11,7 @@ const PARENT_TABS: Partial<Record<keyof RootStackParamList, keyof MainTabParamLi
   OutSleepingApply: "OutSleeping",
   NightStudyApply: "NightStudy",
   AidEntry: "Aid",
+  AidWidgetSettings: "Aid",
   InAppLaunch: "Aid",
 };
 

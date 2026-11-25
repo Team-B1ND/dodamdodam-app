@@ -18,12 +18,17 @@ internal data class AidWidgetApp(
   val darkIconUrl: String? = null,
 )
 
-internal data class AidWidgetData(val apps: List<AidWidgetApp>, val selected: AidWidgetApp?)
+internal data class AidWidgetData(
+  val apps: List<AidWidgetApp>,
+  val selected: AidWidgetApp?,
+  val needsAppSelection: Boolean,
+)
 
 /** Stores widget display metadata. Authentication stays in the app. */
 internal object AidWidgetStore {
   private const val PREFERENCES = "dodam_aid_widgets"
   private const val APPS_KEY = "apps"
+  private const val SELECTED_APPS_KEY = "selected_apps"
 
   fun preferences(context: Context): SharedPreferences =
     context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
@@ -59,6 +64,27 @@ internal object AidWidgetStore {
 
   fun selection(context: Context, widgetId: Int): AidWidgetApp? = data(context, widgetId).selected
 
+  fun settings(context: Context): String {
+    val preferences = preferences(context)
+    return JSONObject()
+      .put("apps", JSONArray(preferences.getString(APPS_KEY, "[]") ?: "[]"))
+      .put("selectedAppIds", selectedAppIds(preferences) ?: JSONObject.NULL)
+      .toString()
+  }
+
+  fun setSelectedApps(context: Context, json: String) {
+    val ids = JSONArray(json)
+    for (index in 0 until ids.length()) {
+      require((ids.get(index) as? String)?.isNotBlank() == true) { "Invalid AID service ID" }
+    }
+    check(preferences(context).edit().putString(SELECTED_APPS_KEY, ids.toString()).commit()) {
+      "AID widget app selection could not be saved"
+    }
+  }
+
+  private fun selectedAppIds(preferences: SharedPreferences): JSONArray? =
+    preferences.getString(SELECTED_APPS_KEY, null)?.let { JSONArray(it) }
+
   fun data(context: Context, widgetId: Int): AidWidgetData {
     val preferences = preferences(context)
     val apps = apps(context)
@@ -66,7 +92,14 @@ internal object AidWidgetStore {
     val storedName = preferences.getString(nameKey(widgetId), null)
     val selected = apps.firstOrNull { it.appId == appId }
       ?: if (appId != null && storedName != null) AidWidgetApp(appId, storedName) else null
-    return AidWidgetData(apps, selected)
+    val selection = selectedAppIds(preferences)
+    val visibleApps = if (selection == null) apps else {
+      val ids = (0 until selection.length()).map { selection.getString(it) }.toSet()
+      apps.filter { it.appId in ids }
+    }
+    val needsAppSelection = selection != null && visibleApps.isEmpty() &&
+      (apps.isNotEmpty() || selection.length() == 0)
+    return AidWidgetData(visibleApps, selected, needsAppSelection)
   }
 
   // Glance keeps a composition alive after rendering; updateAll alone does not reload its data.

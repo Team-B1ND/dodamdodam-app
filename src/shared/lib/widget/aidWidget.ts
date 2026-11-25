@@ -3,11 +3,32 @@ import type { InApp } from "@entities/inapp/types";
 
 interface AidWidgetModule {
   updateApps(appsJson: string): Promise<void>;
+  getSettings?(): Promise<string>;
+  setSelectedApps?(idsJson: string): Promise<void>;
+}
+
+export type AidWidgetApp = Pick<InApp, "appId" | "name" | "subtitle" | "iconUrl" | "darkIconUrl">;
+
+interface AidWidgetSettings {
+  apps: AidWidgetApp[];
+  selectedAppIds: string[] | null;
 }
 
 const aidWidgetModule: AidWidgetModule | undefined = NativeModules.AidWidget;
 
 export const supportsAidWidget = Platform.OS === "android" && Boolean(aidWidgetModule);
+export const supportsAidWidgetSettings = supportsAidWidget &&
+  typeof aidWidgetModule?.getSettings === "function" && typeof aidWidgetModule.setSelectedApps === "function";
+
+export const getAidWidgetSettings = async (): Promise<AidWidgetSettings> => {
+  if (!aidWidgetModule?.getSettings) throw new Error("AID widget settings are unavailable");
+  return JSON.parse(await aidWidgetModule.getSettings());
+};
+
+export const saveAidWidgetSelection = async (appIds: string[]): Promise<void> => {
+  if (!aidWidgetModule?.setSelectedApps) throw new Error("AID widget settings are unavailable");
+  await aidWidgetModule.setSelectedApps(JSON.stringify(appIds));
+};
 
 export const saveAidAppsToWidget = async (apps: InApp[]): Promise<void> => {
   if (!supportsAidWidget) return;
