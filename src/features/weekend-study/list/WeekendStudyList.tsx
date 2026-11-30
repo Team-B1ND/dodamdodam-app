@@ -6,7 +6,7 @@ import { EmptyState, FilledButton, useOverlay } from "@shared/ui";
 import { FullMoonFace } from "@shared/icons/illustration";
 import { WeekendStudyCard } from "../card/WeekendStudyCard";
 import { WeekendStudyCardSkeleton } from "../card/WeekendStudyCardSkeleton";
-import { useWeekendStudyList } from "../hooks/useWeekendStudyList";
+import { useWeekendStudyMyPersonal } from "../hooks/useWeekendStudyList";
 import { formatDate } from "../lib/date";
 import { formatPeriods } from "../lib/period";
 import { WeekendStudyCancelDialog } from "./WeekendStudyCancelDialog";
@@ -14,6 +14,7 @@ import { WeekendStudyCancelDialog } from "./WeekendStudyCancelDialog";
 interface WeekendStudyListProps {
   isOpen: boolean;
   onApply: () => void;
+  onRetry?: () => void;
 }
 
 interface WeekendStudyListErrorProps {
@@ -38,10 +39,25 @@ const WeekendStudyListError = ({ onRetry }: WeekendStudyListErrorProps) => {
   );
 };
 
-const WeekendStudyListComponent = ({ isOpen, onApply }: WeekendStudyListProps) => {
+const WeekendStudyListComponent = ({
+  isOpen,
+  onApply,
+  onRetry,
+}: WeekendStudyListProps) => {
   const { colors } = useTheme();
   const overlay = useOverlay();
-  const items = useWeekendStudyList();
+  const {
+    data: items = [],
+    isPending,
+    isError,
+    isFetching,
+    refetch,
+  } = useWeekendStudyMyPersonal();
+
+  const handleRetry = useCallback(() => {
+    void refetch();
+    onRetry?.();
+  }, [onRetry, refetch]);
 
   const handleOpenCancelDialog = useCallback(
     (id: string) => {
@@ -57,6 +73,14 @@ const WeekendStudyListComponent = ({ isOpen, onApply }: WeekendStudyListProps) =
     },
     [overlay],
   );
+
+  if (isPending || (isError && isFetching)) {
+    return <WeekendStudyCardSkeleton />;
+  }
+
+  if (isError) {
+    return <WeekendStudyListError onRetry={handleRetry} />;
+  }
 
   if (items.length === 0) {
     return (

@@ -37,5 +37,4 @@ export {
   PersonalPeriodPicker,
   type PersonalPeriodPickerProps,
 } from "./form/PersonalPeriodPicker";
-export { WeekendStudyErrorBoundary } from "./list/WeekendStudyErrorBoundary";
 export { WeekendStudyList } from "./list/WeekendStudyList";
