@@ -1,6 +1,7 @@
 import React, { useCallback } from "react";
 import { StyleSheet, Text } from "react-native";
 import { useNavigation } from "@react-navigation/native";
+import type { StackNavigationProp } from "@react-navigation/stack";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "@shared/theme";
 import { typo } from "@shared/tokens";
@@ -13,6 +14,16 @@ import {
   useWeekendStudyDeadline,
 } from "@features/weekend-study";
 
+type WeekendStudyStackParamList = {
+  WeekendStudy: undefined;
+  WeekendStudyApply: undefined;
+};
+
+type WeekendStudyNavigation = StackNavigationProp<
+  WeekendStudyStackParamList,
+  "WeekendStudy"
+>;
+
 const REFRESH_QUERY_KEYS = [
   weekendStudyQueryKeys.myPersonal,
   weekendStudyQueryKeys.deadline,
@@ -20,7 +31,7 @@ const REFRESH_QUERY_KEYS = [
 
 export const WeekendStudyPage = () => {
   const { colors } = useTheme();
-  const navigation = useNavigation<any>();
+  const navigation = useNavigation<WeekendStudyNavigation>();
   const {
     isOpen,
     isClosed,
