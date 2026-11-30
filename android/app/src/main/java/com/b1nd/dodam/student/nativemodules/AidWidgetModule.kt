@@ -1,5 +1,6 @@
 package com.b1nd.dodam.student.nativemodules
 
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.updateAll
 import com.b1nd.dodam.student.widget.AidWidget
 import com.b1nd.dodam.student.widget.AidWidgetStore
@@ -33,8 +34,12 @@ class AidWidgetModule(reactContext: ReactApplicationContext) : ReactContextBaseJ
 
   @ReactMethod
   fun setSelectedApps(idsJson: String, promise: Promise) = execute(promise) {
-    AidWidgetStore.setSelectedApps(reactApplicationContext, idsJson)
-    AidWidget().updateAll(reactApplicationContext)
+    val context = reactApplicationContext
+    AidWidgetStore.setSelectedApps(context, idsJson)
+    GlanceAppWidgetManager(context).getGlanceIds(AidWidget::class.java).forEach { id ->
+      AidWidget.resetPage(context, id)
+    }
+    AidWidget().updateAll(context)
     null
   }
 

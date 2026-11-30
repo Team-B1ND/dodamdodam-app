@@ -178,7 +178,7 @@ private fun AidWidgetContent(
     if (shortcut) {
       Shortcut(context, widgetId, data.selected, content)
     } else {
-      val apps = data.apps.sortedBy { it.appId != data.selected?.appId }
+      val apps = data.apps
       val panel = if (large) content else content.then(card)
       Column(modifier = panel.padding(8.dp)) {
         Header(context, showMore = wide)

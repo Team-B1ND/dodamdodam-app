@@ -13,7 +13,7 @@ import {
 } from "@shared/lib/widget/aidWidget";
 import { useTheme } from "@shared/theme";
 import { typo } from "@shared/tokens";
-import { FilledButton, TextButton, TopNavBar } from "@shared/ui";
+import { FilledButton, TopNavBar } from "@shared/ui";
 
 type Props = StackScreenProps<RootStackParamList, "AidWidgetSettings">;
 
@@ -26,7 +26,6 @@ export const AidWidgetSettingsPage = ({ navigation }: Props) => {
   const [loadError, setLoadError] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
-  const allSelected = apps?.every(app => selected.has(app.appId)) ?? false;
 
   useEffect(() => {
     let active = true;
@@ -98,54 +97,57 @@ export const AidWidgetSettingsPage = ({ navigation }: Props) => {
             keyExtractor={app => app.appId}
             contentContainerStyle={styles.list}
             ListHeaderComponent={
-              <>
-                <Text style={[typo("Body2", "Medium"), styles.hint, { color: colors.text.secondary }]}>
-                  홈 화면 목록 위젯에 표시할 미니앱을 선택해 주세요.
-                </Text>
-                <TextButton
-                  size="large"
-                  buttonCustomStyle={styles.selectAll}
-                  disabled={saving}
-                  onPress={() => setSelected(new Set(allSelected ? [] : apps.map(app => app.appId)))}
-                >
-                  {allSelected ? "전체 해제" : "전체 선택"}
-                </TextButton>
-              </>
+              <Text style={[typo("Caption1", "Medium"), styles.hint, { color: colors.text.tertiary }]}>
+                위젯에 보여줄 앱을 골라주세요. 고른 순서대로 위젯에 표시돼요.
+              </Text>
             }
-            renderItem={({ item }) => {
+            renderItem={({ item, index }) => {
               const checked = selected.has(item.appId);
               const icon = (dark && item.darkIconUrl) || item.iconUrl;
               return (
-                <Pressable
-                  accessibilityRole="checkbox"
-                  accessibilityLabel={item.name}
-                  accessibilityState={{ checked, disabled: saving }}
-                  disabled={saving}
-                  onPress={() => toggle(item.appId)}
-                  style={({ pressed }) => [
-                    styles.row,
-                    { backgroundColor: pressed ? colors.fill.secondary : "transparent" },
-                  ]}
-                >
-                  <Image
-                    source={icon ? { uri: icon } : undefined}
-                    style={[styles.icon, { backgroundColor: colors.fill.secondary }]}
-                  />
-                  <View style={styles.appText}>
-                    <Text style={[typo("Body1", "Bold"), { color: colors.text.primary }]}>{item.name}</Text>
-                    {item.subtitle ? (
-                      <Text numberOfLines={1} style={[typo("Caption2", "Medium"), { color: colors.text.secondary }]}>
-                        {item.subtitle}
-                      </Text>
-                    ) : null}
-                  </View>
-                  <View style={[
-                    styles.checkbox,
-                    { backgroundColor: checked ? colors.brand.primary : "transparent", borderColor: checked ? colors.brand.primary : colors.border.normal },
-                  ]}>
-                    {checked ? <Checkmark size={16} color="#FFFFFF" /> : null}
-                  </View>
-                </Pressable>
+                <View style={[
+                  styles.cardItem,
+                  { backgroundColor: colors.background.surface },
+                  index === 0 && styles.cardTop,
+                  index === apps.length - 1 && styles.cardBottom,
+                ]}>
+                  {index > 0 && <View style={[styles.divider, { backgroundColor: colors.border.subtle }]} />}
+                  <Pressable
+                    accessibilityRole="checkbox"
+                    accessibilityLabel={item.name}
+                    accessibilityHint={item.subtitle || undefined}
+                    accessibilityState={{ checked, disabled: saving }}
+                    disabled={saving}
+                    onPress={() => toggle(item.appId)}
+                    style={({ pressed }) => [
+                      styles.row,
+                      pressed && { backgroundColor: colors.fill.hover },
+                    ]}
+                  >
+                    <Image
+                      source={icon ? { uri: icon } : undefined}
+                      style={[styles.icon, { backgroundColor: dark ? colors.border.normal : colors.fill.secondary }]}
+                    />
+                    <View style={styles.appText}>
+                      <Text style={[typo("Body1", "Bold"), { color: colors.text.primary }]}>{item.name}</Text>
+                      {item.subtitle ? (
+                        <Text numberOfLines={1} style={[typo("Caption1", "Medium"), { color: colors.text.tertiary }]}>
+                          {item.subtitle}
+                        </Text>
+                      ) : null}
+                    </View>
+                    <View style={styles.checkSlot}>
+                      <View style={[
+                        styles.checkbox,
+                        checked
+                          ? { backgroundColor: colors.brand.primary, borderColor: colors.brand.primary }
+                          : { borderColor: colors.border.strong },
+                      ]}>
+                        {checked && <Checkmark size={14} color={colors.static.white} />}
+                      </View>
+                    </View>
+                  </Pressable>
+                </View>
               );
             }}
           />
@@ -168,12 +170,16 @@ export const AidWidgetSettingsPage = ({ navigation }: Props) => {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   status: { flex: 1, alignItems: "center", justifyContent: "center", gap: 16, paddingHorizontal: 16 },
-  list: { paddingHorizontal: 16, paddingVertical: 12 },
-  hint: { paddingHorizontal: 4 },
-  selectAll: { alignSelf: "flex-end" },
-  row: { minHeight: 64, flexDirection: "row", alignItems: "center", gap: 12, padding: 8, borderRadius: 12 },
-  icon: { width: 44, height: 44, borderRadius: 12 },
-  appText: { flex: 1, gap: 2 },
-  checkbox: { width: 24, height: 24, borderRadius: 6, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
-  footer: { gap: 8, paddingHorizontal: 16, paddingVertical: 12 },
+  list: { paddingHorizontal: 16, paddingTop: 20, paddingBottom: 12 },
+  hint: { marginBottom: 12 },
+  cardItem: { overflow: "hidden" },
+  cardTop: { borderTopLeftRadius: 18, borderTopRightRadius: 18, paddingTop: 4 },
+  cardBottom: { borderBottomLeftRadius: 18, borderBottomRightRadius: 18, paddingBottom: 4 },
+  divider: { height: StyleSheet.hairlineWidth, marginHorizontal: 16 },
+  row: { minHeight: 68, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
+  icon: { width: 44, height: 44, borderRadius: 14 },
+  appText: { flex: 1, gap: 4 },
+  checkSlot: { width: 40, alignItems: "center" },
+  checkbox: { width: 18, height: 18, borderRadius: 4, borderWidth: 2, alignItems: "center", justifyContent: "center" },
+  footer: { gap: 8, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 16 },
 });
