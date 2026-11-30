@@ -13,14 +13,15 @@ struct AppInWidgetView: View {
   private var layout: AppInLayout { AppInLayout(family: family) }
 
   var body: some View {
-    VStack(spacing: 12) {
+    VStack(spacing: 8) {
       AppInHeader(showsMore: layout != .small)
       content
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
-    .padding(8)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .padding(12)
     .widgetURL(widgetURL)
-    .containerBackground(WidgetColor.backgroundNormal, for: .widget)
+    .containerBackground(WidgetColor.backgroundNeutral, for: .widget)
   }
 
   @ViewBuilder
@@ -60,7 +61,7 @@ private struct AppInSmallCarousel: View {
     HStack(spacing: 0) {
       navButton(.prev)
       Spacer(minLength: 0)
-      VStack(spacing: 10) {
+      VStack(spacing: 6) {
         if let app = page.apps.first {
           AppInTile(app: app, size: .large)
         }
@@ -87,8 +88,8 @@ private struct AppInMediumCarousel: View {
   let page: AppInPage
 
   var body: some View {
-    VStack(spacing: 12) {
-      HStack(spacing: 8) {
+    VStack(spacing: 8) {
+      HStack(spacing: 6) {
         navButton(.prev)
         HStack(spacing: 0) {
           ForEach(0..<AppInLayout.medium.pageSize, id: \.self) { slot in
@@ -97,7 +98,7 @@ private struct AppInMediumCarousel: View {
             if slot < page.apps.count, let url = page.apps[slot].url {
               Link(destination: url) { AppInTile(app: page.apps[slot], size: .medium) }
             } else {
-              Color.clear.frame(width: AppInTile.Size.medium.iconSize + 12, height: 1)
+              Color.clear.frame(width: AppInTile.Size.medium.tileWidth, height: 1)
             }
           }
         }
@@ -124,13 +125,21 @@ private struct AppInLargeList: View {
   let page: AppInPage
 
   /// 페이지 바가 들어가면 다섯 줄이 함께 들어가도록 줄 높이를 줄인다.
-  private var rowHeight: CGFloat { page.hasMultiplePages ? 48 : 56 }
+  private var rowHeight: CGFloat { page.hasMultiplePages ? 46 : 52 }
 
   var body: some View {
     VStack(spacing: 0) {
       VStack(spacing: 0) {
         ForEach(0..<AppInLayout.large.pageSize, id: \.self) { slot in
-          if slot > 0 { Spacer(minLength: 0) }
+          if slot > 0 {
+            Spacer(minLength: 0)
+            if slot < page.apps.count {
+              Rectangle()
+                .fill(WidgetColor.fillAlternative)
+                .frame(height: 1)
+              Spacer(minLength: 0)
+            }
+          }
           if slot < page.apps.count, let url = page.apps[slot].url {
             Link(destination: url) { AppInListRow(app: page.apps[slot]) }
               .frame(height: rowHeight)
@@ -147,7 +156,7 @@ private struct AppInLargeList: View {
           Text("\(page.index + 1) / \(page.count)")
             .font(.system(size: 12, weight: .medium))
             .monospacedDigit()
-            .foregroundStyle(WidgetColor.labelAssistive)
+            .foregroundStyle(WidgetColor.labelAlternative)
           AppInNavButton(direction: .next, layout: .large)
         }
         .padding(.top, 8)
