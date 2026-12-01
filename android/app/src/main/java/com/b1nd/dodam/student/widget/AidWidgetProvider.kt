@@ -53,8 +53,6 @@ import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
-import androidx.glance.semantics.contentDescription
-import androidx.glance.semantics.semantics
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
@@ -77,7 +75,6 @@ private val listRowHeight = 56.dp
 private val listRowSpacing = 8.dp
 private const val listMaxRows = 5
 private val listMaxHeight = listHeaderHeight + listRowHeight * listMaxRows + listRowSpacing * (listMaxRows - 1)
-private val shortcutLabelBackground = ColorProvider(Color(0xB3000000), Color(0xB3000000))
 
 abstract class AidWidgetReceiver : GlanceAppWidgetReceiver() {
   override val glanceAppWidget: GlanceAppWidget = AidWidget()
@@ -89,14 +86,12 @@ abstract class AidWidgetReceiver : GlanceAppWidgetReceiver() {
 }
 
 class AidWidgetProvider : AidWidgetReceiver()
-class AidShortcutWidgetProvider : AidWidgetReceiver()
 class AidSmallWidgetProvider : AidWidgetReceiver()
 class AidMediumWidgetProvider : AidWidgetReceiver()
 class AidLargeWidgetProvider : AidWidgetReceiver()
 
 internal enum class AidWidgetVariant(val receiver: Class<out AidWidgetReceiver>) {
   Adaptive(AidWidgetProvider::class.java),
-  Shortcut(AidShortcutWidgetProvider::class.java),
   Small(AidSmallWidgetProvider::class.java),
   Medium(AidMediumWidgetProvider::class.java),
   Large(AidLargeWidgetProvider::class.java);
@@ -122,7 +117,7 @@ internal class AidWidget : GlanceAppWidget() {
       val data by remember(widgetId) {
         AidWidgetStore.observe(context, widgetId)
       }.collectAsState(initial = AidWidgetStore.data(context, widgetId))
-      AidWidgetContent(context, widgetId, variant, data, currentState(pagePreference) ?: 0)
+      AidWidgetContent(context, variant, data, currentState(pagePreference) ?: 0)
     }
   }
 
@@ -150,78 +145,50 @@ private fun openApp(context: Context, app: AidWidgetApp) = openDodam(context, "a
 @Composable
 private fun AidWidgetContent(
   context: Context,
-  widgetId: Int,
   variant: AidWidgetVariant,
   data: AidWidgetData,
   savedPage: Int,
 ) {
   val size = LocalSize.current
   val adaptive = variant == AidWidgetVariant.Adaptive
-  val shortcut = variant == AidWidgetVariant.Shortcut ||
-    (adaptive && (size.width < 110.dp || size.height < 142.dp))
   val wide = variant == AidWidgetVariant.Medium || variant == AidWidgetVariant.Large ||
     (adaptive && size.width >= 280.dp)
   val large = variant == AidWidgetVariant.Large || (adaptive && wide && size.height >= 280.dp)
-
-  val maximumContentHeight = when {
-    shortcut -> 142.dp
-    large -> listMaxHeight
-    else -> carouselMaxHeight
-  }
+  val maximumContentHeight = if (large) listMaxHeight else carouselMaxHeight
   val contentHeight = minOf(size.height, maximumContentHeight)
   val card = GlanceModifier.background(WidgetColors.card).cornerRadius(22.dp)
   val frame = GlanceModifier.fillMaxSize().appWidgetBackground()
   val content = GlanceModifier.fillMaxWidth().height(contentHeight)
 
+  // A launcher can retain the bounds of a legacy widget after an upgrade.
+  if (adaptive && (size.width < 110.dp || size.height < 110.dp)) {
+    Box(
+      modifier = frame.then(card).clickable(actionStartActivity(openDodam(context, "aid"))),
+      contentAlignment = Alignment.Center,
+    ) {
+      Text(
+        context.getString(R.string.aid_widget_badge),
+        style = TextStyle(color = WidgetColors.label, fontSize = 12.sp),
+        maxLines = 1,
+      )
+    }
+    return
+  }
+
   // Launchers can still allocate extra rows to narrow widgets. Keep the card at its supported height.
   Box(modifier = if (large) frame.then(card) else frame, contentAlignment = Alignment.TopCenter) {
-    if (shortcut) {
-      Shortcut(context, widgetId, data.selected, content)
-    } else {
-      val apps = data.apps
-      val panel = if (large) content else content.then(card)
-      Column(modifier = panel.padding(8.dp)) {
-        Header(context, showMore = wide)
-        Spacer(GlanceModifier.height(if (contentHeight < carouselCompactHeight) 6.dp else 12.dp))
-        Box(modifier = GlanceModifier.fillMaxWidth().defaultWeight(), contentAlignment = Alignment.Center) {
-          when {
-            apps.isEmpty() -> EmptyContent(context, wide, data.needsAppSelection)
-            large -> AppList(context, apps, contentHeight - listHeaderHeight)
-            else -> Carousel(context, apps, savedPage, wide)
-          }
+    val apps = data.apps
+    val panel = if (large) content else content.then(card)
+    Column(modifier = panel.padding(8.dp)) {
+      Header(context, showMore = wide)
+      Spacer(GlanceModifier.height(if (contentHeight < carouselCompactHeight) 6.dp else 12.dp))
+      Box(modifier = GlanceModifier.fillMaxWidth().defaultWeight(), contentAlignment = Alignment.Center) {
+        when {
+          apps.isEmpty() -> EmptyContent(context, wide, data.needsAppSelection)
+          large -> AppList(context, apps, contentHeight - listHeaderHeight)
+          else -> Carousel(context, apps, savedPage, wide)
         }
       }
-    }
-  }
-}
-
-@Composable
-private fun Shortcut(context: Context, widgetId: Int, app: AidWidgetApp?, modifier: GlanceModifier) {
-  val label = app?.name ?: context.getString(R.string.aid_widget_select)
-  val intent = if (app != null) openApp(context, app) else {
-    Intent(context, AidWidgetConfigureActivity::class.java)
-      .setAction(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE)
-      .setData(Uri.parse("dodamdodam-widget://configure/$widgetId"))
-      .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
-  }
-  val size = LocalSize.current
-  val iconSize = minOf(size.width - 8.dp, size.height - 24.dp).coerceIn(1.dp, 48.dp)
-  Column(
-    modifier = modifier
-      .clickable(actionStartActivity(intent))
-      .semantics { contentDescription = label }
-      .padding(horizontal = 3.dp),
-    horizontalAlignment = Alignment.CenterHorizontally,
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    if (app == null) {
-      Image(ImageProvider(R.mipmap.ic_launcher), null, GlanceModifier.size(iconSize).cornerRadius(12.dp))
-    } else {
-      AppIcon(context, app, iconSize, 12.dp, fallbackIcon = R.mipmap.ic_launcher)
-    }
-    Spacer(GlanceModifier.height(3.dp))
-    Box(modifier = GlanceModifier.background(shortcutLabelBackground).cornerRadius(7.dp).padding(horizontal = 5.dp)) {
-      Text(label, style = TextStyle(color = WidgetColors.white, fontSize = 11.sp, textAlign = TextAlign.Center), maxLines = 1)
     }
   }
 }
@@ -371,7 +338,7 @@ private fun EmptyContent(context: Context, wide: Boolean, needsAppSelection: Boo
 }
 
 @Composable
-private fun AppIcon(context: Context, app: AidWidgetApp, size: Dp, radius: Dp, fallbackIcon: Int? = null) {
+private fun AppIcon(context: Context, app: AidWidgetApp, size: Dp, radius: Dp) {
   val dark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
   val darkUrl = app.darkIconUrl.takeIf { dark }
   key(app.appId, darkUrl, app.iconUrl) {
@@ -381,8 +348,6 @@ private fun AppIcon(context: Context, app: AidWidgetApp, size: Dp, radius: Dp, f
     val bitmap = icon
     if (bitmap != null) {
       Image(ImageProvider(bitmap), null, GlanceModifier.size(size).cornerRadius(radius), contentScale = ContentScale.Crop)
-    } else if (fallbackIcon != null) {
-      Image(ImageProvider(fallbackIcon), null, GlanceModifier.size(size).cornerRadius(radius))
     } else {
       Box(modifier = GlanceModifier.size(size).background(iconFill).cornerRadius(radius)) {}
     }

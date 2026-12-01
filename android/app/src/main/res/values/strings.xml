@@ -7,7 +7,6 @@
   <string name="timetable_widget_small_name">도담도담 시간표 2×2</string>
   <string name="timetable_widget_large_name">도담도담 시간표 4×3</string>
   <string name="aid_widget_name">도담도담 AID 바로가기</string>
-  <string name="aid_widget_shortcut_name">앱인도담 바로가기 1×1</string>
   <string name="aid_widget_small_name">앱인도담 2×2</string>
   <string name="aid_widget_medium_name">앱인도담 4×2</string>
   <string name="aid_widget_large_name">앱인도담 4×3</string>
@@ -23,7 +22,6 @@
   <string name="aid_widget_retry">탭해서 다시 불러오기</string>
   <string name="aid_widget_no_selected_apps">표시할 미니앱을 선택해 주세요</string>
   <string name="aid_widget_open_settings">위젯 설정 열기</string>
-  <string name="aid_widget_select">서비스 선택</string>
   <string name="aid_widget_preview_service">AID 서비스</string>
   <string name="aid_widget_configure_title">위젯 설정</string>
   <string name="aid_widget_configure_description">바로가기로 열 미니앱 하나를 골라 주세요.</string>
