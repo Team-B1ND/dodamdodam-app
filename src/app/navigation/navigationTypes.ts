@@ -16,6 +16,7 @@ export type RootStackParamList = {
   Meal: undefined;
   AppIn: undefined;
   AidWidgetSettings: undefined;
+  AidWidgetSetting: undefined;
   AidEntry: {
     appId: string;
   };

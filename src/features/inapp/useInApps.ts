@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
+import { Platform } from "react-native";
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { inappApi } from "@entities/inapp/api";
 import { inappQueryKeys } from "@entities/inapp/api/queryKeys";
@@ -13,26 +14,41 @@ const fetchPage = async (page: number): Promise<InAppPageResponse> => {
 };
 
 export const useInAppsSuspense = () => {
-  const { data, fetchNextPage, hasNextPage, isFetchingNextPage } =
-    useSuspenseInfiniteQuery({
-      queryKey: inappQueryKeys.activeApps,
-      queryFn: ({ pageParam }) => fetchPage(pageParam),
-      initialPageParam: 0,
-      getNextPageParam: (lastPage, _, lastPageParam) =>
-        lastPage.hasNext ? lastPageParam + 1 : undefined,
-    });
+  const {
+    data,
+    fetchNextPage,
+    hasNextPage,
+    isFetching,
+    isFetchingNextPage,
+    isError,
+    isFetchNextPageError,
+  } = useSuspenseInfiniteQuery({
+    queryKey: inappQueryKeys.activeApps,
+    queryFn: ({ pageParam }) => fetchPage(pageParam),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, _, lastPageParam) =>
+      lastPage.hasNext ? lastPageParam + 1 : undefined,
+  });
 
   const apps: InApp[] = data.pages.flatMap((page) => page.content);
 
-  // 미니앱 테스트 위젯은 Debug 빌드에만 있으므로 개발 중에만 넘긴다.
   useEffect(() => {
-    if (__DEV__) saveInAppsToWidget(data.pages.flatMap((page) => page.content));
+    if (__DEV__ && Platform.OS === "android") {
+      saveInAppsToWidget(data.pages.flatMap((page) => page.content));
+    }
   }, [data]);
+
+  const fetchMore = useCallback(
+    () => fetchNextPage({ cancelRefetch: false }),
+    [fetchNextPage],
+  );
 
   return {
     apps,
-    fetchMore: fetchNextPage,
+    fetchMore,
     hasNext: hasNextPage,
+    isFetching,
     loadingMore: isFetchingNextPage,
+    loadMoreError: isFetchNextPageError || isError,
   };
 };

@@ -3,7 +3,8 @@ import * as Linking from "expo-linking";
 import { Platform } from "react-native";
 import type { RootStackParamList } from "./navigationTypes";
 
-export const deepLinkPrefixes = [Linking.createURL("/"), "dodamdodam://"];
+export const DEEP_LINK_PREFIX = "dodamdodam://";
+export const deepLinkPrefixes = [Linking.createURL("/"), DEEP_LINK_PREFIX];
 export const aidTabPath = "aid";
 export const aidServicePath = "apps";
 

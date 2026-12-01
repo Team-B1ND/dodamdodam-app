@@ -6,6 +6,7 @@ import { LandingPage } from "@pages/landing";
 import { LoginPage } from "@pages/login";
 import { LoginFormPage } from "@pages/login-form";
 import { AppInInfoPage } from "@pages/appIn";
+import { AidWidgetSettingPage } from "@pages/aid-widget-setting";
 import { SettingsPage } from "@pages/settings";
 import { EditProfilePage } from "@pages/edit-profile";
 import { NotificationPage } from "@pages/notification";
@@ -62,6 +63,7 @@ export const RootStackNavigator = () => {
       <Stack.Screen name="AppIn" component={AppInInfoPage} />
       <Stack.Screen name="AidEntry" component={AidEntryPage} />
       <Stack.Screen name="AidWidgetSettings" component={AidWidgetSettingsPage} />
+      <Stack.Screen name="AidWidgetSetting" component={AidWidgetSettingPage} />
       <Stack.Screen name="Settings" component={SettingsPage} />
       <Stack.Screen name="EditProfile" component={EditProfilePage} />
       <Stack.Screen name="Notification" component={NotificationPage} />

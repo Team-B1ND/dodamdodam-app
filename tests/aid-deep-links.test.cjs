@@ -26,12 +26,19 @@ function stackDestination(state) {
   return route;
 }
 
+function loadPendingNavigation(navigation = { config, resolver }) {
+  return loadTypeScript("src/app/navigation/pendingDeepLink.ts", {
+    "./deepLinkConfig": navigation.config,
+    "./deepLinkResolver": navigation.resolver,
+  });
+}
+
 function createLinkingFixture({ initialUrl = null, validate = async () => true } = {}) {
   let eventListener;
   let removed = 0;
   let authenticationRequests = 0;
   let validationRequests = 0;
-  const { pendingDeepLink } = loadTypeScript("src/app/navigation/pendingDeepLink.ts");
+  const { pendingDeepLink, resolvePendingNavigation } = loadPendingNavigation();
   const { createLinking } = loadTypeScript("src/app/navigation/linking.ts", {
     "@react-navigation/native": {
       CommonActions: { reset: state => ({ type: "RESET", payload: state }) },
@@ -57,6 +64,7 @@ function createLinkingFixture({ initialUrl = null, validate = async () => true }
   return {
     linking: createLinking({ onAuthenticationRequired: () => { authenticationRequests += 1; } }),
     pendingDeepLink,
+    resolvePendingNavigation,
     deliver: url => eventListener({ url }),
     get removed() { return removed; },
     get authenticationRequests() { return authenticationRequests; },
@@ -129,9 +137,9 @@ test("cold start holds a recognized link until the authentication flow resumes i
   const url = "dodamdodam://apps/ColdStart";
   const fixture = createLinkingFixture({ initialUrl: url });
   assert.equal(await fixture.linking.getInitialURL(), null);
-  assert.equal(fixture.pendingDeepLink.peek(), url);
+  assert.deepEqual(fixture.pendingDeepLink.peek(), { type: "deepLink", url, notificationId: undefined });
   assert.equal(fixture.validationRequests, 0);
-  assert.deepEqual(stackDestination(resolveDeepLink(fixture.pendingDeepLink.consume())), {
+  assert.deepEqual(stackDestination(fixture.resolvePendingNavigation(fixture.pendingDeepLink.consume()).state), {
     name: "AidEntry", params: { appId: "ColdStart" },
   });
   assert.equal(fixture.pendingDeepLink.hasPending(), false);
@@ -173,7 +181,7 @@ test("unauthenticated warm entry preserves the target and requests login", async
   await fixture.deliver("dodamdodam://apps/AfterLogin");
   assert.deepEqual(emitted, []);
   assert.equal(fixture.authenticationRequests, 1);
-  assert.equal(fixture.pendingDeepLink.peek(), "dodamdodam://apps/AfterLogin");
+  assert.equal(fixture.pendingDeepLink.peek()?.url, "dodamdodam://apps/AfterLogin");
 });
 
 test("an authenticated newer link clears a previous login destination", async () => {
@@ -182,26 +190,45 @@ test("an authenticated newer link clears a previous login destination", async ()
   const emitted = [];
   fixture.linking.subscribe(url => emitted.push(url));
   await fixture.deliver("dodamdodam://apps/Previous");
-  assert.equal(fixture.pendingDeepLink.peek(), "dodamdodam://apps/Previous");
+  assert.equal(fixture.pendingDeepLink.peek()?.url, "dodamdodam://apps/Previous");
   authenticated = true;
   await fixture.deliver("dodamdodam://apps/Current");
   assert.deepEqual(emitted, ["dodamdodam://apps/Current"]);
   assert.equal(fixture.pendingDeepLink.peek(), null);
 });
 
-test("session expiry during AID resolution retains the current service for login continuation", () => {
-  const { pendingDeepLink } = loadTypeScript("src/app/navigation/pendingDeepLink.ts");
-  pendingDeepLink.saveAidEntry({ name: "AidEntry", params: { appId: "Mixed+Case" } });
-  assert.equal(pendingDeepLink.peek(), "dodamdodam://apps/Mixed%2BCase");
-  assert.deepEqual(stackDestination(resolveDeepLink(pendingDeepLink.peek())), {
-    name: "AidEntry", params: { appId: "Mixed+Case" },
+test("session expiry preserves the current AID service for login on Android and iOS", () => {
+  for (const [platform, name] of [["android", "AidEntry"], ["ios", "InAppLaunch"]]) {
+    const { pendingDeepLink, resolvePendingNavigation } = loadPendingNavigation(loadNavigation(platform));
+    pendingDeepLink.saveAidEntry({ name, params: { appId: "Mixed+Case" } });
+    assert.equal(pendingDeepLink.peek()?.url, "dodamdodam://apps/Mixed%2BCase");
+
+    pendingDeepLink.saveAidEntry({ name: "Login", params: { appId: "Unrelated" } });
+    pendingDeepLink.saveAidEntry(undefined);
+    pendingDeepLink.saveAidEntry({ name, params: { appId: null } });
+
+    assert.deepEqual(stackDestination(resolvePendingNavigation(pendingDeepLink.consume()).state), {
+      name, params: { appId: "Mixed+Case" },
+    });
+  }
+});
+
+test("login continuation preserves the notification ID for native and web destinations", () => {
+  const { pendingDeepLink, resolvePendingNavigation } = loadPendingNavigation();
+  pendingDeepLink.save("dodamdodam://apps/NotificationABC", "native-notification");
+  const native = resolvePendingNavigation(pendingDeepLink.consume());
+  assert.equal(native.notificationId, "native-notification");
+  assert.deepEqual(stackDestination(native.state), {
+    name: "AidEntry", params: { appId: "NotificationABC" },
   });
-  pendingDeepLink.saveAidEntry({ name: "Login", params: { appId: "Unrelated" } });
-  pendingDeepLink.saveAidEntry(undefined);
-  pendingDeepLink.saveAidEntry({ name: "AidEntry", params: { appId: null } });
-  assert.equal(pendingDeepLink.peek(), "dodamdodam://apps/Mixed%2BCase");
-  pendingDeepLink.saveAidEntry({ name: "InAppLaunch", params: { appId: "IOS-App" } });
-  assert.equal(pendingDeepLink.peek(), "dodamdodam://apps/IOS-App");
+
+  const appUrl = "https://services.example/notification";
+  pendingDeepLink.saveWebView(appUrl, "Service", "web-notification");
+  const web = resolvePendingNavigation(pendingDeepLink.consume());
+  assert.equal(web.notificationId, "web-notification");
+  assert.deepEqual(stackDestination(web.state), {
+    name: "AppWebView", params: { appUrl, name: "Service" },
+  });
 });
 
 test("unrecognized warm links do not trigger authentication or navigation", async () => {
