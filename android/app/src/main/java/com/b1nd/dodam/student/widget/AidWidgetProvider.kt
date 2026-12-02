@@ -62,8 +62,8 @@ import com.b1nd.dodam.student.MainActivity
 import com.b1nd.dodam.student.R
 
 private val widgetBackground = WidgetColors.background
-private val buttonFill = ColorProvider(Color(0xFFE6E6E7), Color(0xFF383A3B))
-private val buttonIcon = ColorProvider(Color(0xFF5D5F60), Color(0xFFDCDDDE))
+private val emptyIconFill = ColorProvider(Color(0xFFE6E6E7), Color(0xFF383A3B))
+private val buttonIcon = ColorProvider(Color(0xFF383A3B), Color(0xFFDCDDDE))
 private val iconFill = ColorProvider(Color(0xFFDCDDDE), Color(0xFF48494A))
 private val assistiveLabel = ColorProvider(Color(0xFF5D5F60), Color(0xFF9B9D9F))
 private val pagePreference = intPreferencesKey("aid_page")
@@ -260,7 +260,7 @@ private fun PageButton(context: Context, target: Int, previous: Boolean, enabled
   val asset = if (previous) R.drawable.aid_widget_left else R.drawable.aid_widget_right
   val hitArea = if (enabled) GlanceModifier.clickable(actionRunCallback<SelectAidWidgetPage>(actionParametersOf(requestedPage to target))) else GlanceModifier
   Box(modifier = hitArea.width(32.dp).height(48.dp), contentAlignment = Alignment.Center) {
-    Box(modifier = GlanceModifier.size(24.dp).background(buttonFill).cornerRadius(12.dp), contentAlignment = Alignment.Center) {
+    Box(modifier = GlanceModifier.size(24.dp).background(WidgetColors.card).cornerRadius(12.dp), contentAlignment = Alignment.Center) {
       Image(ImageProvider(asset), if (enabled) label else null, GlanceModifier.size(14.dp), colorFilter = ColorFilter.tint(buttonIcon))
     }
   }
@@ -314,7 +314,7 @@ private fun EmptyContent(context: Context, wide: Boolean, needsAppSelection: Boo
     verticalAlignment = Alignment.CenterVertically,
   ) {
     Box(modifier = GlanceModifier.size(size + 2.dp), contentAlignment = Alignment.BottomEnd) {
-      Box(modifier = GlanceModifier.fillMaxSize().background(buttonFill).cornerRadius(size / 4)) {}
+      Box(modifier = GlanceModifier.fillMaxSize().background(emptyIconFill).cornerRadius(size / 4)) {}
       Box(modifier = GlanceModifier.size(size * .45f), contentAlignment = Alignment.Center) {
         Image(ImageProvider(R.drawable.aid_widget_ring), null, GlanceModifier.fillMaxSize(), colorFilter = ColorFilter.tint(widgetBackground))
         Box(modifier = GlanceModifier.size(size * .16f).background(WidgetColors.white)) {}
