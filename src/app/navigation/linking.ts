@@ -1,8 +1,8 @@
-import { CommonActions, type LinkingOptions } from "@react-navigation/native";
+import type { LinkingOptions } from "@react-navigation/native";
 import * as Linking from "expo-linking";
 import { validateSession } from "@features/auth/session";
 import { deepLinkConfig, deepLinkPrefixes } from "./deepLinkConfig";
-import { getDeepLinkStateFromPath, resolveDeepLink } from "./deepLinkResolver";
+import { getDeepLinkStateFromPath, getWarmDeepLinkAction, resolveDeepLink } from "./deepLinkResolver";
 import type { RootStackParamList } from "./navigationTypes";
 import { pendingDeepLink } from "./pendingDeepLink";
 
@@ -16,8 +16,7 @@ export const createLinking = ({
   prefixes: deepLinkPrefixes,
   config: deepLinkConfig,
   getStateFromPath: path => getDeepLinkStateFromPath(path),
-  // 실행 중에도 콜드 스타트와 같은 뒤로 가기 스택을 사용한다.
-  getActionFromState: state => CommonActions.reset(state),
+  getActionFromState: getWarmDeepLinkAction,
 
   // 콜드 스타트 딥링크가 Landing의 인증 확인을 건너뛰지 않도록 보류한다.
   getInitialURL: async () => {

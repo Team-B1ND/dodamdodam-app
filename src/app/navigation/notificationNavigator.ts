@@ -1,14 +1,10 @@
-import {
-  type NavigationContainerRef,
-  CommonActions,
-  getActionFromState,
-} from "@react-navigation/native";
+import { CommonActions, type NavigationContainerRef } from "@react-navigation/native";
 import messaging, { type FirebaseMessagingTypes } from "@react-native-firebase/messaging";
 import { notificationApi } from "@entities/notification/api";
 import { validateSession } from "@features/auth/session";
 import { LANDING_ROUTE } from "@shared/config";
-import { DEEP_LINK_PREFIX, deepLinkConfig } from "./deepLinkConfig";
-import { resolveDeepLink } from "./deepLinkResolver";
+import { DEEP_LINK_PREFIX } from "./deepLinkConfig";
+import { getWarmDeepLinkAction, resolveDeepLink } from "./deepLinkResolver";
 import { pendingDeepLink } from "./pendingDeepLink";
 
 type NavigationRef = React.RefObject<NavigationContainerRef<any> | null>;
@@ -58,24 +54,10 @@ const toDeepLinkUrl = (appUrl: string) => {
 const toWebViewUrl = (data: NotificationData) =>
   data.path ? `${data.appUrl.replace(/\/$/, "")}${data.path}` : data.appUrl;
 
-// react-navigation이 딥링크를 열 때와 같은 방식으로 이동한다.
-// (스택 화면은 부모 탭을 깔고 reset, 탭은 navigate)
-function openDeepLinkState(
-  navigation: NavigationContainerRef<any>,
-  state: NonNullable<ReturnType<typeof resolveDeepLink>>,
-) {
-  const action = getActionFromState(state, deepLinkConfig);
-
-  if (action) {
-    navigation.dispatch(action);
-  } else {
-    navigation.resetRoot(state);
-  }
-}
-
 async function handleNotificationNavigation(
   navigationRef: NavigationRef,
   data: NotificationData | undefined,
+  coldStart = false,
 ) {
   const appUrl = data?.appUrl;
   if (!appUrl) return;
@@ -108,7 +90,12 @@ async function handleNotificationNavigation(
   }
 
   if (deepLinkState) {
-    openDeepLinkState(navigation, deepLinkState);
+    if (coldStart && navigation.getRootState()?.routes.length === 1) {
+      navigation.resetRoot(deepLinkState);
+    } else {
+      const action = getWarmDeepLinkAction(deepLinkState);
+      if (action) navigation.dispatch(action);
+    }
     return;
   }
 
@@ -129,7 +116,7 @@ export function setupNotificationNavigation(navigationRef: NavigationRef) {
     .getInitialNotification()
     .then((remoteMessage: FirebaseMessagingTypes.RemoteMessage | null) => {
       if (remoteMessage) {
-        handleNotificationNavigation(navigationRef, remoteMessage.data as NotificationData);
+        handleNotificationNavigation(navigationRef, remoteMessage.data as NotificationData, true);
       }
     });
 }

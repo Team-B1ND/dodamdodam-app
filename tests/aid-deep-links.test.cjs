@@ -4,7 +4,7 @@ const { test } = require("node:test");
 const loadTypeScript = require("./helpers/load-typescript.cjs");
 
 const requireFromNavigation = createRequire(require.resolve("@react-navigation/native/package.json"));
-const { getStateFromPath } = requireFromNavigation("@react-navigation/core");
+const { CommonActions, StackRouter, getStateFromPath } = requireFromNavigation("@react-navigation/core");
 
 function loadNavigation(platform, globals) {
   const config = loadTypeScript("src/app/navigation/deepLinkConfig.ts", {
@@ -12,7 +12,7 @@ function loadNavigation(platform, globals) {
     "react-native": { Platform: { OS: platform } },
   });
   const resolver = loadTypeScript("src/app/navigation/deepLinkResolver.ts", {
-    "@react-navigation/native": { getStateFromPath },
+    "@react-navigation/native": { CommonActions, getStateFromPath },
     "./deepLinkConfig": config,
   }, globals);
   return { config, resolver };
@@ -40,9 +40,6 @@ function createLinkingFixture({ initialUrl = null, validate = async () => true }
   let validationRequests = 0;
   const { pendingDeepLink, resolvePendingNavigation } = loadPendingNavigation();
   const { createLinking } = loadTypeScript("src/app/navigation/linking.ts", {
-    "@react-navigation/native": {
-      CommonActions: { reset: state => ({ type: "RESET", payload: state }) },
-    },
     "expo-linking": {
       getInitialURL: async () => initialUrl,
       addEventListener: (event, listener) => {
@@ -151,15 +148,70 @@ test("unknown cold-start links do not become pending authentication destinations
   assert.equal(fixture.pendingDeepLink.peek(), null);
 });
 
-test("warm and cold AID links produce identical destinations and reset the navigation stack", () => {
+test("warm deep links preserve the existing stack and back returns to the open form", () => {
   const fixture = createLinkingFixture();
   const coldState = resolveDeepLink("dodamdodam://apps/Mixed%2DCase");
-  const warmState = fixture.linking.getStateFromPath("apps/Mixed%2DCase");
-  assert.deepEqual(warmState, coldState);
-  assert.deepEqual(fixture.linking.getActionFromState(warmState), {
-    type: "RESET", payload: coldState,
+  assert.equal(coldState.routes[0].state.routes[0].name, "Aid");
+  assert.deepEqual(stackDestination(coldState), {
+    name: "AidEntry", params: { appId: "Mixed-Case" },
   });
   assert.equal(fixture.linking.getStateFromPath("apps/%"), undefined);
+
+  const router = StackRouter({ initialRouteName: "Main" });
+  const options = {
+    routeNames: ["Main", "OutSleepingApply", "AidEntry"],
+    routeParamList: {},
+    routeGetIdList: {},
+  };
+  const home = router.getInitialState(options);
+  const form = router.getStateForAction(home, CommonActions.navigate("OutSleepingApply"), options);
+
+  for (const [path, destination, params] of [
+    ["apps/Mixed%2DCase", "AidEntry", { appId: "Mixed-Case" }],
+    ["aid", "Main", { screen: "Aid", params: undefined }],
+  ]) {
+    const state = fixture.linking.getStateFromPath(path);
+    const action = fixture.linking.getActionFromState(state);
+    const opened = router.getStateForAction(form, action, options);
+    assert.deepEqual(opened.routes.slice(0, -1), form.routes);
+    assert.equal(opened.routes.at(-1).name, destination);
+    assert.deepEqual(opened.routes.at(-1).params, params);
+    assert.deepEqual(router.getStateForAction(opened, CommonActions.goBack(), options), form);
+  }
+});
+
+test("opened notifications navigate on the current stack and initial notifications keep the parent tab", async () => {
+  for (const coldStart of [false, true]) {
+    const actions = [];
+    const resets = [];
+    let openNotification;
+    const message = { data: { appUrl: "/apps/Mixed-Case" } };
+    const { setupNotificationNavigation } = loadTypeScript("src/app/navigation/notificationNavigator.ts", {
+      "@react-navigation/native": { CommonActions },
+      "@react-native-firebase/messaging": { default: () => ({
+        onNotificationOpenedApp: listener => { openNotification = listener; },
+        getInitialNotification: async () => coldStart ? message : null,
+      }) },
+      "@entities/notification/api": { notificationApi: {} },
+      "@features/auth/session": { validateSession: async () => true },
+      "@shared/config": { LANDING_ROUTE: "Landing" },
+      "./deepLinkConfig": config,
+      "./deepLinkResolver": resolver,
+      "./pendingDeepLink": {},
+    });
+    setupNotificationNavigation({ current: {
+      getCurrentRoute: () => ({ name: "Home" }),
+      getRootState: () => ({ routes: [{ name: "Main" }] }),
+      dispatch: action => actions.push(action),
+      resetRoot: state => resets.push(state),
+    } });
+    if (!coldStart) openNotification(message);
+    await new Promise(resolve => setImmediate(resolve));
+
+    const expected = resolveDeepLink("dodamdodam://apps/Mixed-Case");
+    assert.deepEqual(resets, coldStart ? [expected] : []);
+    assert.deepEqual(actions, coldStart ? [] : [resolver.getWarmDeepLinkAction(expected)]);
+  }
 });
 
 test("authenticated warm entry emits the recognized link", async () => {
@@ -312,6 +364,19 @@ test("missing or unsafe services are unavailable rather than launched from stale
   const { getActiveInApp } = loadActiveApps(async () => page([app("Unsafe", "file:///private/data")]));
   assert.equal(await getActiveInApp("Removed"), null);
   assert.equal(await getActiveInApp("Unsafe"), null);
+});
+
+test("case-insensitive service lookup accepts only a unique fallback and prefers an exact match across pages", async () => {
+  const pages = [
+    page([app("Abc"), app("Solo"), app("Invalid", "file:///private/data")], true),
+    page([app("ABC"), app("Solo")]),
+  ];
+  const { getActiveInApp } = loadActiveApps(async index => pages[index]);
+
+  assert.equal((await getActiveInApp("ABC")).appId, "ABC");
+  assert.equal(await getActiveInApp("abc"), null);
+  assert.equal((await getActiveInApp("sOlo")).appId, "Solo");
+  assert.equal(await getActiveInApp("invalid"), null);
 });
 
 test("native active-app validation accepts uppercase HTTPS and @ outside the URL authority", async () => {
@@ -551,7 +616,7 @@ test("the widget settings link opens above the AID tab on Android only", () => {
   assert.equal(loadNavigation("ios").resolver.resolveDeepLink(url), null);
 });
 
-test("widget settings preserve the difference between automatic and empty app selections", async () => {
+test("unchanged widget settings keep automatic selection and explicit changes preserve order", async () => {
   const writes = [];
   const { getAidWidgetSettings, saveAidWidgetSelection, supportsAidWidgetSettings } =
     loadTypeScript("src/shared/lib/widget/aidWidget.ts", {
@@ -565,9 +630,13 @@ test("widget settings preserve the difference between automatic and empty app se
     });
   assert.equal(supportsAidWidgetSettings, true);
   assert.equal((await getAidWidgetSettings()).selectedAppIds, null);
-  await saveAidWidgetSelection(["FirstApp"]);
-  await saveAidWidgetSelection([]);
-  assert.deepEqual(writes, [["FirstApp"], []]);
+  const initialIds = ["FirstApp", "SecondApp"];
+  await saveAidWidgetSelection([...initialIds], initialIds);
+  assert.deepEqual(writes, []);
+
+  await saveAidWidgetSelection(["SecondApp", "FirstApp"], initialIds);
+  await saveAidWidgetSelection([], initialIds);
+  assert.deepEqual(writes, [["SecondApp", "FirstApp"], []]);
 });
 
 test("foreground widget sync reuses a recent successful update and retries a failed save", async () => {

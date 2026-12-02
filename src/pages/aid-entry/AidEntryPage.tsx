@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 import { ActivityIndicator, Image, StyleSheet, Text, View } from "react-native";
+import { useFocusEffect } from "@react-navigation/native";
 import type { StackScreenProps } from "@react-navigation/stack";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { RootStackParamList } from "@app/navigation/navigationTypes";
@@ -15,7 +16,7 @@ export const AidEntryPage = ({ route, navigation }: Props) => {
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState<"unavailable" | "network" | null>(null);
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     let active = true;
     setError(null);
 
@@ -34,7 +35,7 @@ export const AidEntryPage = ({ route, navigation }: Props) => {
       });
 
     return () => { active = false; };
-  }, [route.params.appId, attempt, navigation]);
+  }, [route.params.appId, attempt, navigation]));
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background.default }]}>
@@ -50,7 +51,9 @@ export const AidEntryPage = ({ route, navigation }: Props) => {
                 </View>
               </View>
               <Text accessibilityLiveRegion="polite" style={[typo("Body1", "Medium"), styles.message, { color: colors.text.tertiary }]}>
-                {"지금은 이 서비스를 이용할 수 없어요.\n잠시 후 다시 시도해 주세요."}
+                {error === "network"
+                  ? "서비스를 불러오지 못했어요.\n네트워크 상태를 확인하고 다시 시도해 주세요."
+                  : "지금은 이 서비스를 이용할 수 없어요."}
               </Text>
               {error === "network" && (
                 <FilledButton onPress={() => setAttempt(value => value + 1)}>다시 시도</FilledButton>

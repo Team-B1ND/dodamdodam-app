@@ -105,10 +105,18 @@ export async function getAllActiveInApps(): Promise<InApp[]> {
 export async function getActiveInApp(appId: string): Promise<InApp | null> {
   if (!appId) return null;
 
+  const normalizedId = appId.toLowerCase();
+  const caseMatches = new Map<string, InApp>();
   for await (const page of getActiveAppPages()) {
-    const app = page.find(candidate => candidate.appId === appId);
-    if (app) return isLaunchableApp(app) ? app : null;
+    for (const app of page) {
+      const id = app.appId;
+      if (id === appId) return isLaunchableApp(app) ? app : null;
+      if (typeof id === "string" && id.toLowerCase() === normalizedId) {
+        caseMatches.set(id, app);
+      }
+    }
   }
 
-  return null;
+  const [candidate] = caseMatches.values();
+  return caseMatches.size === 1 && candidate && isLaunchableApp(candidate) ? candidate : null;
 }

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, View, useColorScheme } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { StackScreenProps } from "@react-navigation/stack";
@@ -22,6 +22,7 @@ export const AidWidgetSettingsPage = ({ navigation }: Props) => {
   const dark = useColorScheme() === "dark";
   const [apps, setApps] = useState<AidWidgetApp[] | null>(null);
   const [selected, setSelected] = useState(() => new Set<string>());
+  const initialSelectedIds = useRef<string[]>([]);
   const [attempt, setAttempt] = useState(0);
   const [loadError, setLoadError] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -39,8 +40,10 @@ export const AidWidgetSettingsPage = ({ navigation }: Props) => {
       }
 
       if (active) {
+        const initialSelection = new Set(settings.selectedAppIds ?? settings.apps.map(app => app.appId));
+        initialSelectedIds.current = [...initialSelection];
         setApps(settings.apps);
-        setSelected(new Set(settings.selectedAppIds ?? settings.apps.map(app => app.appId)));
+        setSelected(initialSelection);
       }
     };
     void load().catch(() => { if (active) setLoadError(true); });
@@ -60,7 +63,7 @@ export const AidWidgetSettingsPage = ({ navigation }: Props) => {
     setSaving(true);
     setSaveError(false);
     try {
-      await saveAidWidgetSelection([...selected]);
+      await saveAidWidgetSelection([...selected], initialSelectedIds.current);
       if (navigation.isFocused()) navigation.goBack();
     } catch {
       setSaveError(true);

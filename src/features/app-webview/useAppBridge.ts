@@ -1,18 +1,44 @@
-import { useNavigation } from "@react-navigation/native";
-import { BackHandler } from "react-native";
+import { useRef } from "react";
+import { useIsFocused, useNavigation } from "@react-navigation/native";
+import { AppState, BackHandler } from "react-native";
 import { Actions, Errors, core, useBridgeCore, useBridgeUi } from "@b1nd/aid-kit/bridge-kit/app";
 import * as Location from "expo-location";
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system";
 import * as Sharing from "expo-sharing";
+import type { WebViewMessageEvent } from "react-native-webview";
 import { useNfcRead } from "./screens/NfcRead";
+
+const toBridgeLocation = ({ coords, timestamp }: Location.LocationObject) => ({
+	coords: {
+		latitude: coords.latitude,
+		longitude: coords.longitude,
+		altitude: coords.altitude,
+		accuracy: coords.accuracy,
+		altitudeAccuracy: coords.altitudeAccuracy,
+		heading: coords.heading,
+		speed: coords.speed,
+	},
+	timestamp,
+});
 
 export const useAppBridge = () => {
 	const navigation = useNavigation();
-	const { webViewProps } = useBridgeCore();
+	const focused = useIsFocused();
+	const { webViewProps: bridgeProps } = useBridgeCore();
 	const { open } = useBridgeUi();
 	const { scan: scanNfc, NfcSheet } = useNfcRead();
+	const retryLocationPush = useRef<(() => void) | null>(null);
+	const webViewProps = {
+		...bridgeProps,
+		onMessage: (event: WebViewMessageEvent) => {
+			if (navigation.isFocused()) bridgeProps.onMessage(event);
+		},
+	};
+
+	// 실행 중 링크로 화면이 겹쳐도 현재 미니앱만 공용 브릿지의 요청을 처리한다.
+	if (!focused) return { webViewProps, NfcSheet };
 
 	// SYNC/ACK는 BridgeCore가 직접 처리하고 콜백을 호출하지 않는다. 다만 등록돼 있지 않으면
 	// NOT_SUPPORT(data: undefined)로 응답하고, 웹이 그걸 Object.values로 까다가 터져 화면이 비었다.
@@ -26,6 +52,7 @@ export const useAppBridge = () => {
 
 	core.mountPush(Actions.NAVIGATION_POP, (send) => {
 		const handler = BackHandler.addEventListener("hardwareBackPress", () => {
+			if (!navigation.isFocused()) return false;
 			send({});
 			return true;
 		});
@@ -37,8 +64,9 @@ export const useAppBridge = () => {
 	});
 
 	core.mount(Actions.GPS_GET, async () => {
-		const { status } = await Location.requestForegroundPermissionsAsync();
+		const { status } = await Location.requestForegroundPermissionsAsync().catch(() => ({ status: null }));
 		if (status !== "granted") return Errors.PREMISSION_DENIED as any;
+		retryLocationPush.current?.();
 
 		const location = await Location.getCurrentPositionAsync({
 			accuracy: Location.Accuracy.High,
@@ -46,54 +74,71 @@ export const useAppBridge = () => {
 		}).catch(() => null);
 		if (!location) return Errors.UNKNOWN as any;
 
-		return {
-			coords: {
-				latitude: location.coords.latitude,
-				longitude: location.coords.longitude,
-				altitude: location.coords.altitude,
-				accuracy: location.coords.accuracy,
-				altitudeAccuracy: location.coords.altitudeAccuracy,
-				heading: location.coords.heading,
-				speed: location.coords.speed,
-			},
-			timestamp: location.timestamp,
-		};
+		return toBridgeLocation(location);
 	});
 
 	core.mountPush(Actions.GPS_GET, (send) => {
 		let subscription: Location.LocationSubscription | null = null;
 		let active = true;
+		let foreground = AppState.currentState === null || AppState.currentState === "active";
+		let starting = false;
+		let retryPending = false;
+		const canWatch = () => active && foreground && navigation.isFocused();
 
-		(async () => {
-			const { status } = await Location.getForegroundPermissionsAsync();
-			if (!active || status !== "granted") return;
+		const stopWatching = () => {
+			subscription?.remove();
+			subscription = null;
+		};
 
-			subscription = await Location.watchPositionAsync(
-				{ accuracy: Location.Accuracy.High, distanceInterval: 5, mayShowUserSettingsDialog: false },
-				(location) => {
-					if (!active) return;
-					send({
-						coords: {
-							latitude: location.coords.latitude,
-							longitude: location.coords.longitude,
-							altitude: location.coords.altitude,
-							accuracy: location.coords.accuracy,
-							altitudeAccuracy: location.coords.altitudeAccuracy,
-							heading: location.coords.heading,
-							speed: location.coords.speed,
-						},
-						timestamp: location.timestamp,
-					});
-				},
-			);
-			if (!active) subscription.remove();
-		})().catch(() => {
-			// 위치 설정 거절·서비스 불가 시 push를 중단한다.
+		const refresh = async () => {
+			if (!canWatch() || subscription) return;
+			if (starting) {
+				retryPending = true;
+				return;
+			}
+
+			starting = true;
+			try {
+				const { status } = await Location.getForegroundPermissionsAsync();
+				if (!canWatch() || status !== "granted") return;
+
+				const watcher = await Location.watchPositionAsync(
+					{ accuracy: Location.Accuracy.High, distanceInterval: 5, mayShowUserSettingsDialog: false },
+					(location) => {
+						if (canWatch()) send(toBridgeLocation(location));
+					},
+				);
+				if (canWatch()) subscription = watcher;
+				else watcher.remove();
+			} catch {
+				// 위치 서비스를 사용할 수 없으면 다음 권한 확인을 기다린다.
+			} finally {
+				starting = false;
+				if (retryPending) {
+					retryPending = false;
+					void refresh();
+				}
+			}
+		};
+
+		const retry = () => { void refresh(); };
+		retryLocationPush.current = retry;
+		const appState = AppState.addEventListener("change", state => {
+			foreground = state === "active";
+			if (foreground) retry();
+			else stopWatching();
 		});
+		const removeFocusListener = navigation.addListener("focus", retry);
+		const removeBlurListener = navigation.addListener("blur", stopWatching);
+		retry();
 
 		return () => {
 			active = false;
-			subscription?.remove();
+			retryLocationPush.current = null;
+			appState.remove();
+			removeFocusListener();
+			removeBlurListener();
+			stopWatching();
 		};
 	});
 

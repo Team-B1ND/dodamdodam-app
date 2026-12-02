@@ -25,7 +25,13 @@ export const getAidWidgetSettings = async (): Promise<AidWidgetSettings> => {
   return JSON.parse(await aidWidgetModule.getSettings());
 };
 
-export const saveAidWidgetSelection = async (appIds: string[]): Promise<void> => {
+export const saveAidWidgetSelection = async (
+  appIds: string[],
+  initialIds: readonly string[],
+): Promise<void> => {
+  if (appIds.length === initialIds.length && appIds.every((id, index) => id === initialIds[index])) {
+    return;
+  }
   if (!aidWidgetModule?.setSelectedApps) throw new Error("AID widget settings are unavailable");
   await aidWidgetModule.setSelectedApps(JSON.stringify(appIds));
 };
