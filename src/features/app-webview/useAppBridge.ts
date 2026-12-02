@@ -139,22 +139,29 @@ export const useAppBridge = () => {
 
 	core.mount(Actions.HAPTIC, async (payload) => {
 		const { style } = (payload ?? {}) as Partial<HapticRequest>;
-		await triggerHaptic(style);
-		return null;
+		const done = await triggerHaptic(style).catch(() => false);
+		return done ? null : (Errors.UNKNOWN as any);
 	});
 
 	core.mount(Actions.FILE_SAVE, async (payload) => {
 		const { url, fileName } = (payload ?? {}) as { url?: string; fileName?: string };
-		if (!url) return Errors.UNKNOWN as any;
+		if (!url || !/^https?:\/\//i.test(url)) return Errors.UNKNOWN as any;
 
-		const fileUri = `${FileSystem.cacheDirectory}${fileName ?? "download"}`;
-		const download = await FileSystem.downloadAsync(url, fileUri);
+		const safeName = fileName?.split(/[\\/]/).pop()?.trim() || "download";
+		try {
+			const download = await FileSystem.downloadAsync(url, `${FileSystem.cacheDirectory}${safeName}`);
+			if (download.status < 200 || download.status >= 300) {
+				await FileSystem.deleteAsync(download.uri, { idempotent: true });
+				return Errors.UNKNOWN as any;
+			}
 
-		const canShare = await Sharing.isAvailableAsync();
-		if (!canShare) return Errors.NOT_SUPPORT as any;
+			if (!(await Sharing.isAvailableAsync())) return Errors.NOT_SUPPORT as any;
 
-		await Sharing.shareAsync(download.uri);
-		return { uri: download.uri };
+			await Sharing.shareAsync(download.uri);
+			return { uri: download.uri };
+		} catch {
+			return Errors.UNKNOWN as any;
+		}
 	});
 
 	return { webViewProps, NfcSheet };

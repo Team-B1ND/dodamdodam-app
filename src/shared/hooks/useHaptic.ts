@@ -27,16 +27,14 @@ const NOTIFICATION_MAP: Record<string, Haptics.NotificationFeedbackType> = {
 };
 
 export const triggerHaptic = async (type: HapticType = "light") => {
-  if (type === "selection") return Haptics.selectionAsync();
-
-  const impact = IMPACT_MAP[type];
-  if (impact !== undefined) return Haptics.impactAsync(impact);
-
-  const notification = NOTIFICATION_MAP[type];
-  if (notification !== undefined) return Haptics.notificationAsync(notification);
+  if (type === "selection") await Haptics.selectionAsync();
+  else if (IMPACT_MAP[type] !== undefined) await Haptics.impactAsync(IMPACT_MAP[type]);
+  else if (NOTIFICATION_MAP[type] !== undefined) await Haptics.notificationAsync(NOTIFICATION_MAP[type]);
+  else return false;
+  return true;
 };
 
 export const useHaptic = (type: HapticType = "light") =>
   useCallback(() => {
-    triggerHaptic(type);
+    triggerHaptic(type).catch(() => {});
   }, [type]);
