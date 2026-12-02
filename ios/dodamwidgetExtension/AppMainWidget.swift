@@ -14,8 +14,5 @@ struct AppMainWidget: WidgetBundle {
     MealWidget()
     TimetableWidget()
     AppInWidget()
-#if DEBUG
-    DeepLinkTestWidget()
-#endif
   }
 }

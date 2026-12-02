@@ -10,7 +10,6 @@ class WatchPackage : ReactPackage {
     listOf(
       RNMealWidgetModule(reactContext),
       RNTimetableWidgetModule(reactContext),
-      RNInAppWidgetModule(reactContext),
       AidWidgetModule(reactContext),
     )
 
