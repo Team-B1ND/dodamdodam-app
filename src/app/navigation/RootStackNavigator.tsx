@@ -18,7 +18,6 @@ import { useTheme } from "@shared/theme";
 import { useUnfoldedLeftPadding } from "@shared/hooks";
 import { AppWebViewPage } from "@pages/app-webview";
 import { AidEntryPage } from "@pages/aid-entry/AidEntryPage";
-import { AidWidgetSettingsPage } from "@pages/aid/AidWidgetSettingsPage";
 import { InAppLaunchPage } from "@pages/inapp-launch";
 import { MealPage } from "@pages/meal";
 import { OutSleepingApplyPage } from "@pages/out-sleeping";
@@ -62,8 +61,7 @@ export const RootStackNavigator = () => {
       <Stack.Screen name="Meal" component={MealPage} />
       <Stack.Screen name="AppIn" component={AppInInfoPage} />
       <Stack.Screen name="AidEntry" component={AidEntryPage} />
-      <Stack.Screen name="AidWidgetSettings" component={AidWidgetSettingsPage} />
-      <Stack.Screen name="AidWidgetSetting" component={AidWidgetSettingPage} />
+      <Stack.Screen name="AidWidgetSettings" component={AidWidgetSettingPage} />
       <Stack.Screen name="Settings" component={SettingsPage} />
       <Stack.Screen name="EditProfile" component={EditProfilePage} />
       <Stack.Screen name="Notification" component={NotificationPage} />

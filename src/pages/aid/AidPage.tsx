@@ -23,13 +23,7 @@ export const AidPage = () => {
   // 다음 페이지 로드 함수는 Suspense 안쪽 훅에 있어서, ref로 끌어올려 RefreshView에 연결한다.
   const loadMoreRef = useRef<(() => void) | null>(null);
   const handleEndReached = useCallback(() => loadMoreRef.current?.(), []);
-  const openWidgetSetting = useCallback(() => {
-    if (Platform.OS === "ios") {
-      navigation.navigate("AidWidgetSetting");
-    } else {
-      navigation.navigate("AidWidgetSettings");
-    }
-  }, [navigation]);
+  const openWidgetSetting = useCallback(() => navigation.navigate("AidWidgetSettings"), [navigation]);
   useInAppWidgetSync();
 
   return (

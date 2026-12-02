@@ -630,6 +630,7 @@ test("unchanged widget settings keep automatic selection and explicit changes pr
     });
   assert.equal(supportsAidWidgetSettings, true);
   assert.equal((await getAidWidgetSettings()).selectedAppIds, null);
+  await saveAidWidgetSelection([], []);
   const initialIds = ["FirstApp", "SecondApp"];
   await saveAidWidgetSelection([...initialIds], initialIds);
   assert.deepEqual(writes, []);
