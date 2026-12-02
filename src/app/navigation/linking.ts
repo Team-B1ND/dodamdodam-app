@@ -1,21 +1,24 @@
-import type { LinkingOptions } from "@react-navigation/native";
+import type { LinkingOptions, NavigationState } from "@react-navigation/native";
 import * as Linking from "expo-linking";
 import { validateSession } from "@features/auth/session";
 import { deepLinkConfig, deepLinkPrefixes } from "./deepLinkConfig";
-import { getDeepLinkStateFromPath, resolveDeepLink } from "./deepLinkResolver";
+import { getDeepLinkStateFromPath, getWarmDeepLinkAction, resolveDeepLink } from "./deepLinkResolver";
 import type { RootStackParamList } from "./navigationTypes";
 import { pendingDeepLink } from "./pendingDeepLink";
 
 interface CreateLinkingOptions {
   onAuthenticationRequired: () => void;
+  getRootState: () => NavigationState | undefined;
 }
 
 export const createLinking = ({
   onAuthenticationRequired,
+  getRootState,
 }: CreateLinkingOptions): LinkingOptions<RootStackParamList> => ({
   prefixes: deepLinkPrefixes,
   config: deepLinkConfig,
   getStateFromPath: path => getDeepLinkStateFromPath(path),
+  getActionFromState: state => getWarmDeepLinkAction(state, getRootState()),
 
   // 콜드 스타트 딥링크가 Landing의 인증 확인을 건너뛰지 않도록 보류한다.
   getInitialURL: async () => {
@@ -30,14 +33,17 @@ export const createLinking = ({
 
   subscribe: listener => {
     let active = true;
+    let latestRequest = 0;
 
     const subscription = Linking.addEventListener("url", async ({ url }) => {
       if (!resolveDeepLink(url)) return;
 
+      const request = ++latestRequest;
       const authenticated = await validateSession();
-      if (!active) return;
+      if (!active || request !== latestRequest) return;
 
       if (authenticated) {
+        pendingDeepLink.clear();
         listener(url);
         return;
       }

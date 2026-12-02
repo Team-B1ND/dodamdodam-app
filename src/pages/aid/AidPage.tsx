@@ -1,5 +1,5 @@
 import React, { Suspense, useCallback, useRef } from "react";
-import { StyleSheet } from "react-native";
+import { Platform, StyleSheet } from "react-native";
 import { useNavigation, type NavigationProp } from "@react-navigation/native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { RootStackParamList } from "@app/navigation/navigationTypes";
@@ -9,6 +9,7 @@ import { TopNavBar, RefreshView } from "@shared/ui";
 import { Gear } from "@shared/icons/mono";
 import { InAppGrid, useInAppWidgetSync } from "@features/inapp";
 import { inappQueryKeys } from "@entities/inapp/api/queryKeys";
+import { supportsAidWidgetSettings } from "@shared/lib/widget/aidWidget";
 
 const AID_REFRESH_QUERY_KEYS = [
   inappQueryKeys.activeApps,
@@ -22,10 +23,7 @@ export const AidPage = () => {
   // 다음 페이지 로드 함수는 Suspense 안쪽 훅에 있어서, ref로 끌어올려 RefreshView에 연결한다.
   const loadMoreRef = useRef<(() => void) | null>(null);
   const handleEndReached = useCallback(() => loadMoreRef.current?.(), []);
-  const openWidgetSetting = useCallback(
-    () => navigation.navigate("AidWidgetSetting"),
-    [navigation],
-  );
+  const openWidgetSetting = useCallback(() => navigation.navigate("AidWidgetSettings"), [navigation]);
   useInAppWidgetSync();
 
   return (
@@ -34,7 +32,14 @@ export const AidPage = () => {
       edges={edges}
     >
       <TopNavBar
-        right={<TopNavBar.IconButton icon={<Gear />} onPress={openWidgetSetting} />}
+        right={Platform.OS === "ios" || supportsAidWidgetSettings ? (
+          <TopNavBar.IconButton
+            accessibilityLabel="위젯 설정"
+            icon={<Gear />}
+            size={48}
+            onPress={openWidgetSetting}
+          />
+        ) : undefined}
       >
         <TopNavBar.Title>앱인도담</TopNavBar.Title>
       </TopNavBar>

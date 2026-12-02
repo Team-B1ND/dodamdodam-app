@@ -3,15 +3,16 @@ import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { useTheme } from "@shared/theme";
 import { typo } from "@shared/tokens";
 import { Checkbox } from "@shared/ui";
-import type { InApp } from "@entities/inapp/types";
+import type { AidWidgetApp } from "@shared/lib/widget/aidWidget";
 
 interface WidgetAppRowProps {
-  app: InApp;
+  app: AidWidgetApp;
   selected: boolean;
+  disabled: boolean;
   onToggle: (appId: string) => void;
 }
 
-export const WidgetAppRow = React.memo(({ app, selected, onToggle }: WidgetAppRowProps) => {
+export const WidgetAppRow = React.memo(({ app, selected, disabled, onToggle }: WidgetAppRowProps) => {
   const { colors, mode } = useTheme();
   const isDark = mode === "dark";
   const iconUri = isDark && app.darkIconUrl ? app.darkIconUrl : app.iconUrl;
@@ -25,11 +26,14 @@ export const WidgetAppRow = React.memo(({ app, selected, onToggle }: WidgetAppRo
     <Pressable
       style={styles.row}
       onPress={handlePress}
+      disabled={disabled}
       accessibilityRole="checkbox"
-      accessibilityState={{ checked: selected }}
+      accessibilityLabel={app.name}
+      accessibilityHint={subtitle || undefined}
+      accessibilityState={{ checked: selected, disabled }}
     >
       <Image
-        source={{ uri: iconUri }}
+        source={iconUri ? { uri: iconUri } : undefined}
         style={[styles.icon, { backgroundColor: colors.fill.secondary }]}
       />
       <View style={styles.textGroup}>
@@ -48,7 +52,9 @@ export const WidgetAppRow = React.memo(({ app, selected, onToggle }: WidgetAppRo
           </Text>
         ) : null}
       </View>
-      <Checkbox size="small" selected={selected} onPress={handlePress} />
+      <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Checkbox size="small" selected={selected} onPress={handlePress} disabled={disabled} />
+      </View>
     </Pressable>
   );
 });

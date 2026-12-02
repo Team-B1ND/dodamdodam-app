@@ -1,3 +1,4 @@
+import { aidServicePath, DEEP_LINK_PREFIX } from "./deepLinkConfig";
 import { resolveDeepLink } from "./deepLinkResolver";
 
 type PendingNavigationState = NonNullable<ReturnType<typeof resolveDeepLink>>;
@@ -15,6 +16,14 @@ export const pendingDeepLink = {
 
   saveWebView(appUrl: string, name: string, notificationId?: string) {
     pendingTarget = { type: "webView", appUrl, name, notificationId };
+  },
+
+  saveAidEntry(route: { name: string; params?: object } | undefined) {
+    if (route?.name !== "AidEntry" && route?.name !== "InAppLaunch") return;
+    const appId = (route.params as { appId?: unknown } | undefined)?.appId;
+    if (typeof appId === "string" && appId) {
+      pendingDeepLink.save(`${DEEP_LINK_PREFIX}${aidServicePath}/${encodeURIComponent(appId)}`);
+    }
   },
 
   consume() {

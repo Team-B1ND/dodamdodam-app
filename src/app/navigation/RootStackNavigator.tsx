@@ -1,6 +1,6 @@
 import React from "react";
 import { createStackNavigator } from "@react-navigation/stack";
-import { BottomTabNavigator } from "./BottomTabNavigator";
+import { BottomTabNavigator, LinkedTabNavigator } from "./BottomTabNavigator";
 import { iosSlideTransition } from "./iosSlideTransition";
 import { LandingPage } from "@pages/landing";
 import { LoginPage } from "@pages/login";
@@ -17,6 +17,7 @@ import { LANDING_ROUTE } from "@shared/config";
 import { useTheme } from "@shared/theme";
 import { useUnfoldedLeftPadding } from "@shared/hooks";
 import { AppWebViewPage } from "@pages/app-webview";
+import { AidEntryPage } from "@pages/aid-entry/AidEntryPage";
 import { InAppLaunchPage } from "@pages/inapp-launch";
 import { MealPage } from "@pages/meal";
 import { OutSleepingApplyPage } from "@pages/out-sleeping";
@@ -57,9 +58,11 @@ export const RootStackNavigator = () => {
       />
       <Stack.Screen name="LoginForm" component={LoginFormPage} />
       <Stack.Screen name="Main" component={BottomTabNavigator} />
+      <Stack.Screen name="LinkedTabs" component={LinkedTabNavigator} />
       <Stack.Screen name="Meal" component={MealPage} />
       <Stack.Screen name="AppIn" component={AppInInfoPage} />
-      <Stack.Screen name="AidWidgetSetting" component={AidWidgetSettingPage} />
+      <Stack.Screen name="AidEntry" component={AidEntryPage} />
+      <Stack.Screen name="AidWidgetSettings" component={AidWidgetSettingPage} />
       <Stack.Screen name="Settings" component={SettingsPage} />
       <Stack.Screen name="EditProfile" component={EditProfilePage} />
       <Stack.Screen name="Notification" component={NotificationPage} />

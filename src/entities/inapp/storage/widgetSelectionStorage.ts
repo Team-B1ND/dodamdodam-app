@@ -1,26 +1,37 @@
 import * as SecureStore from "expo-secure-store";
+import type { WidgetSelection } from "../types";
 
 const WIDGET_SELECTION_KEY = "inapp_widget_selected_ids";
 
-const parseIds = (raw: string | null): string[] => {
-  if (!raw) return [];
+const parseSelection = (raw: string | null): WidgetSelection => {
+  const empty = { appIds: [], includeNewApps: false };
+  if (!raw) return empty;
   try {
     const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((item): item is string => typeof item === "string");
+    if (Array.isArray(parsed)) {
+      return { appIds: parsed.filter((id): id is string => typeof id === "string"), includeNewApps: false };
+    }
+    if (!parsed || typeof parsed !== "object" || !("appIds" in parsed) || !Array.isArray(parsed.appIds)) {
+      return empty;
+    }
+    return {
+      appIds: parsed.appIds.filter((id): id is string => typeof id === "string"),
+      includeNewApps: "includeNewApps" in parsed && parsed.includeNewApps === true,
+    };
   } catch {
-    return [];
+    return empty;
   }
 };
 
 export const widgetSelectionStorage = {
-  getSelectedIds: async (): Promise<string[]> => {
+  getSelection: async (): Promise<WidgetSelection> => {
     const raw = await SecureStore.getItemAsync(WIDGET_SELECTION_KEY);
-    return parseIds(raw);
+    return parseSelection(raw);
   },
 
-  setSelectedIds: async (ids: string[]) => {
-    const uniqueIds = Array.from(new Set(ids));
-    await SecureStore.setItemAsync(WIDGET_SELECTION_KEY, JSON.stringify(uniqueIds));
+  setSelection: async (selection: WidgetSelection) => {
+    const appIds = [...new Set(selection.appIds)];
+    const stored = selection.includeNewApps ? { ...selection, appIds } : appIds;
+    await SecureStore.setItemAsync(WIDGET_SELECTION_KEY, JSON.stringify(stored));
   },
 };

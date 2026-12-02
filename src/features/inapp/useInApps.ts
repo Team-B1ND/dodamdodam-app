@@ -1,8 +1,10 @@
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
+import { Platform } from "react-native";
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { inappApi } from "@entities/inapp/api";
 import { inappQueryKeys } from "@entities/inapp/api/queryKeys";
 import type { InApp, InAppPageResponse } from "@entities/inapp/types";
+import { saveInAppsToWidget } from "@shared/lib/widget/inAppWidget";
 
 const PAGE_SIZE = 10;
 
@@ -29,6 +31,13 @@ export const useInAppsSuspense = () => {
   });
 
   const apps: InApp[] = data.pages.flatMap((page) => page.content);
+
+  useEffect(() => {
+    if (__DEV__ && Platform.OS === "android") {
+      saveInAppsToWidget(data.pages.flatMap((page) => page.content));
+    }
+  }, [data]);
+
   const fetchMore = useCallback(
     () => fetchNextPage({ cancelRefetch: false }),
     [fetchNextPage],
