@@ -5,7 +5,8 @@ import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-quer
 import { inappApi } from "@entities/inapp/api";
 import { inappQueryKeys } from "@entities/inapp/api/queryKeys";
 import { widgetSelectionStorage } from "@entities/inapp/storage/widgetSelectionStorage";
-import type { InApp } from "@entities/inapp/types";
+import type { InApp, WidgetSelection } from "@entities/inapp/types";
+import { getSelectedWidgetAppIds } from "@entities/inapp/widgetSelection";
 import { saveInAppsToWidget } from "@shared/lib/widget/inAppWidget";
 
 // 위젯은 Medium 4개 · Large 5개씩 넘겨 보므로 몇 페이지 분량만 있으면 충분하다.
@@ -19,13 +20,10 @@ let latestSyncVersion = 0;
  * 저장된 선택 ID 순서대로 미니앱 목록을 거르고 정렬한다.
  * 선택이 비어 있거나 선택된 ID가 현재 목록에 하나도 없으면 기본 목록(최대 30개)을 반환한다.
  */
-export const resolveWidgetInApps = (apps: InApp[], selectedIds: string[]): InApp[] => {
-  if (selectedIds.length === 0) return apps.slice(0, WIDGET_APP_COUNT);
-
+export const resolveWidgetInApps = (apps: InApp[], selection: WidgetSelection): InApp[] => {
+  if (selection.appIds.length === 0 && !selection.includeNewApps) return apps.slice(0, WIDGET_APP_COUNT);
   const appById = new Map(apps.map((app) => [app.appId, app]));
-  const filtered = selectedIds
-    .map((id) => appById.get(id))
-    .filter((app): app is InApp => app !== undefined);
+  const filtered = getSelectedWidgetAppIds(apps, selection).map(id => appById.get(id)!);
 
   return filtered.length > 0 ? filtered : apps.slice(0, WIDGET_APP_COUNT);
 };
@@ -33,19 +31,19 @@ export const resolveWidgetInApps = (apps: InApp[], selectedIds: string[]): InApp
 /**
  * 미니앱 목록에 현재 선택 설정을 반영해 위젯에 저장하고 타임라인을 리로드한다.
  */
-export const syncInAppWidget = async (apps: InApp[], selectedIds?: string[]) => {
+export const syncInAppWidget = async (apps: InApp[], selection?: WidgetSelection) => {
   const version = ++latestSyncVersion;
-  const ids = selectedIds ?? (await widgetSelectionStorage.getSelectedIds());
+  const current = selection ?? (await widgetSelectionStorage.getSelection());
   if (version !== latestSyncVersion) return;
-  saveInAppsToWidget(resolveWidgetInApps(apps, ids));
+  saveInAppsToWidget(resolveWidgetInApps(apps, current));
 };
 
 /**
  * 위젯 동기화에 필요한 활성 미니앱 목록을 조회한다.
- * 기본은 첫 페이지(최대 30개)만 받고, 선택된 ID 중 누락된 항목이 있으면 다음 페이지까지 이어 조회한다.
+ * 전체 선택이거나 선택된 ID가 첫 페이지에 없으면 다음 페이지를 조회한다.
  */
 const fetchWidgetApps = async (
-  selectedIds: string[],
+  selection: WidgetSelection,
   signal?: AbortSignal,
 ): Promise<InApp[]> => {
   const apps: InApp[] = [];
@@ -54,6 +52,7 @@ const fetchWidgetApps = async (
   for (let page = 0; ; page++) {
     const { data } = await inappApi.getActiveApps(page, WIDGET_APP_COUNT, signal);
     const { content, hasNext } = data.data;
+    const previousSize = seenIds.size;
 
     for (const app of content) {
       if (!seenIds.has(app.appId)) {
@@ -62,10 +61,12 @@ const fetchWidgetApps = async (
       }
     }
 
-    const hasUnmatchedSelection =
-      selectedIds.length > 0 && selectedIds.some((id) => !seenIds.has(id));
-    if (!hasNext || !hasUnmatchedSelection) {
+    const hasUnmatchedSelection = selection.appIds.some(id => !seenIds.has(id));
+    if (!hasNext || (!selection.includeNewApps && !hasUnmatchedSelection)) {
       return apps;
+    }
+    if (seenIds.size === previousSize) {
+      throw new Error("미니앱 목록의 다음 페이지를 확인할 수 없어요.");
     }
   }
 };
@@ -81,14 +82,14 @@ interface SyncWidgetFromQueryOptions {
  */
 export const syncInAppWidgetFromQuery = async (
   queryClient: QueryClient,
-  selectedIds: string[],
+  selection: WidgetSelection,
   options?: SyncWidgetFromQueryOptions,
 ) => {
   await queryClient.cancelQueries({ queryKey: inappQueryKeys.widgetApps });
   const version = ++latestSyncVersion;
   const apps = await queryClient.fetchQuery({
     queryKey: inappQueryKeys.widgetApps,
-    queryFn: ({ signal }) => fetchWidgetApps(selectedIds, signal),
+    queryFn: ({ signal }) => fetchWidgetApps(selection, signal),
     staleTime: options?.forceFetch ? 0 : WIDGET_SYNC_STALE_TIME,
   });
   if (version !== latestSyncVersion) return;
@@ -96,7 +97,7 @@ export const syncInAppWidgetFromQuery = async (
     await options.beforeSave();
     if (version !== latestSyncVersion) return;
   }
-  saveInAppsToWidget(resolveWidgetInApps(apps, selectedIds));
+  saveInAppsToWidget(resolveWidgetInApps(apps, selection));
 };
 
 /**
@@ -111,10 +112,10 @@ export const useInAppWidgetSync = () => {
     enabled: Platform.OS === "ios",
     queryFn: async ({ signal }) => {
       const version = ++latestSyncVersion;
-      const selectedIds = await widgetSelectionStorage.getSelectedIds();
-      const apps = await fetchWidgetApps(selectedIds, signal);
+      const selection = await widgetSelectionStorage.getSelection();
+      const apps = await fetchWidgetApps(selection, signal);
       if (!signal.aborted && version === latestSyncVersion) {
-        saveInAppsToWidget(resolveWidgetInApps(apps, selectedIds));
+        saveInAppsToWidget(resolveWidgetInApps(apps, selection));
       }
       return apps;
     },

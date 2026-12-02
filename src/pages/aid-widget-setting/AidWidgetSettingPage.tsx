@@ -18,12 +18,13 @@ import { Globe } from "@shared/icons/illustration";
 import { getAllActiveInApps } from "@entities/inapp/api/activeApps";
 import { inappQueryKeys } from "@entities/inapp/api/queryKeys";
 import { widgetSelectionStorage } from "@entities/inapp/storage/widgetSelectionStorage";
-import type { InApp } from "@entities/inapp/types";
+import type { InApp, WidgetSelection } from "@entities/inapp/types";
+import { createWidgetSelection, getSelectedWidgetAppIds } from "@entities/inapp/widgetSelection";
 import {
   syncInAppWidget,
   syncInAppWidgetFromQuery,
   useInAppsSuspense,
-  useWidgetSelectedIdsSuspense,
+  useWidgetSelectionSuspense,
 } from "@features/inapp";
 import {
   getAidWidgetSettings,
@@ -165,7 +166,7 @@ const AidWidgetSettingContent = ({
         scrollEventThrottle={16}
       >
         <Text style={[typo("Caption1", "Regular"), { color: colors.text.tertiary }]}>
-          위젯에 보여줄 앱을 골라주세요. 고른 순서대로 표시되며, 선택한 앱이 없으면 전체 앱을 보여줘요.
+          고른 앱은 선택한 순서대로 표시돼요. 모두 고르거나 선택을 비우면 새 앱도 자동으로 표시돼요.
         </Text>
 
         {sortedApps.length === 0 ? (
@@ -231,35 +232,60 @@ const AidWidgetSettingContent = ({
 };
 
 const IosWidgetSettings = ({ onSaved }: { onSaved: () => void }) => {
+  const { colors } = useTheme();
   const queryClient = useQueryClient();
   const { apps, ...pagination } = useInAppsSuspense();
-  const savedIds = useWidgetSelectedIdsSuspense();
-  const { hasNext } = pagination;
+  const savedSelection = useWidgetSelectionSuspense();
+  const [initialSelection] = useState(() => savedSelection);
+  const { fetchMore, hasNext, isFetching, loadingMore, loadMoreError } = pagination;
+
+  useEffect(() => {
+    if (initialSelection.includeNewApps && hasNext && !isFetching && !loadingMore && !loadMoreError) {
+      void fetchMore();
+    }
+  }, [fetchMore, hasNext, initialSelection.includeNewApps, isFetching, loadingMore, loadMoreError]);
 
   const persistSelection = useCallback(async (selectedIds: string[]) => {
     // 진행 중인 위젯 동기화 쿼리가 이전 선택으로 덮어쓰지 않도록 먼저 취소한다.
     await queryClient.cancelQueries({ queryKey: inappQueryKeys.widgetApps });
     const cachedWidgetApps = queryClient.getQueryData<InApp[]>(inappQueryKeys.widgetApps) ?? [];
-    const allKnownApps = mergeApps(apps, cachedWidgetApps);
+    const allKnownApps = hasNext ? mergeApps(apps, cachedWidgetApps) : apps;
     const knownIds = new Set(allKnownApps.map(app => app.appId));
     const nextSelectedIds = hasNext ? selectedIds : selectedIds.filter(id => knownIds.has(id));
     const hasMissingSelection = nextSelectedIds.some(id => !knownIds.has(id));
+    const selection = createWidgetSelection(nextSelectedIds, apps, !hasNext);
     const saveIds = async () => {
-      await widgetSelectionStorage.setSelectedIds(nextSelectedIds);
-      queryClient.setQueryData(inappQueryKeys.widgetSelectedIds, nextSelectedIds);
+      await widgetSelectionStorage.setSelection(selection);
+      queryClient.setQueryData(inappQueryKeys.widgetSelection, selection);
     };
 
     if (nextSelectedIds.length === 0 || hasMissingSelection) {
       // 빈 선택이나 누락된 앱은 기존 위젯 목록 동기화 경로에서 조회한다.
-      await syncInAppWidgetFromQuery(queryClient, nextSelectedIds, {
+      await syncInAppWidgetFromQuery(queryClient, selection, {
         forceFetch: hasMissingSelection,
         beforeSave: saveIds,
       });
     } else {
       await saveIds();
-      await syncInAppWidget(allKnownApps, nextSelectedIds);
+      await syncInAppWidget(allKnownApps, selection);
     }
   }, [apps, hasNext, queryClient]);
+
+  // 자동으로 추가된 앱까지 체크하려면 전체 목록이 필요하다.
+  if (initialSelection.includeNewApps && hasNext) {
+    if (!loadMoreError || loadingMore) return <WidgetSettingSkeleton />;
+    return (
+      <View style={styles.status}>
+        <Text style={[typo("Body1", "Medium"), { color: colors.text.primary }]}>
+          미니앱 목록을 불러오지 못했어요.
+        </Text>
+        <FilledButton onPress={() => { void fetchMore(); }}>다시 시도</FilledButton>
+      </View>
+    );
+  }
+  const savedIds = initialSelection.includeNewApps
+    ? getSelectedWidgetAppIds(apps, initialSelection)
+    : initialSelection.appIds;
 
   return (
     <AidWidgetSettingContent
@@ -310,15 +336,17 @@ const AndroidWidgetSettings = ({ onSaved }: { onSaved: () => void }) => {
   }
   if (!settings) return <WidgetSettingSkeleton />;
 
-  const storedIds = settings.selectedAppIds ?? [];
-  const availableIds = new Set(settings.apps.map(app => app.appId));
-  const savedIds = storedIds.filter(id => availableIds.has(id));
+  const initialSelection: WidgetSelection = {
+    appIds: settings.selectedAppIds ?? [],
+    includeNewApps: settings.includeNewApps === true,
+  };
+  const savedIds = getSelectedWidgetAppIds(settings.apps, initialSelection);
 
   return (
     <AidWidgetSettingContent
       apps={settings.apps}
       savedIds={savedIds}
-      persistSelection={ids => saveAidWidgetSelection(ids, storedIds)}
+      persistSelection={ids => saveAidWidgetSelection(createWidgetSelection(ids, settings.apps), initialSelection)}
       onSaved={onSaved}
     />
   );

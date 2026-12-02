@@ -90,10 +90,11 @@ async function handleNotificationNavigation(
   }
 
   if (deepLinkState) {
-    if (coldStart && navigation.getRootState()?.routes.length === 1) {
+    const rootState = navigation.getRootState();
+    if (coldStart && rootState?.routes.length === 1) {
       navigation.resetRoot(deepLinkState);
     } else {
-      const action = getWarmDeepLinkAction(deepLinkState);
+      const action = getWarmDeepLinkAction(deepLinkState, rootState);
       if (action) navigation.dispatch(action);
     }
     return;

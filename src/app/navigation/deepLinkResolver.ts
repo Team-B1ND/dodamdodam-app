@@ -1,4 +1,4 @@
-import { CommonActions, getStateFromPath } from "@react-navigation/native";
+import { CommonActions, getStateFromPath, type NavigationState } from "@react-navigation/native";
 import { aidServicePath, aidTabPath, deepLinkConfig, deepLinkPrefixes } from "./deepLinkConfig";
 import type { MainTabParamList, RootStackParamList } from "./navigationTypes";
 
@@ -63,15 +63,19 @@ export function resolveDeepLink(url: string) {
   return prefix ? getDeepLinkStateFromPath(url.slice(prefix.length)) ?? null : null;
 }
 
-export function getWarmDeepLinkAction(state: DeepLinkState) {
+export function getWarmDeepLinkAction(state: DeepLinkState, rootState?: NavigationState) {
   // 실행 중에는 콜드 스타트용 부모 탭을 생략하고 현재 스택 위에서 목적지만 연다.
   const route = state.routes[state.index ?? state.routes.length - 1];
   if (!route) return undefined;
   const nested = route.state;
   const tab = nested?.routes[nested.index ?? nested.routes.length - 1];
+  // Main 위에 열린 화면이 있으면 별도 탭으로 열어 뒤로 갈 때 해당 화면을 보존한다.
+  const coveredMain = route.name === "Main" && rootState &&
+    rootState.routes[rootState.index]?.name !== "Main" &&
+    rootState.routes.some(screen => screen.name === "Main");
 
   return CommonActions.navigate({
-    name: route.name,
+    name: coveredMain ? "LinkedTabs" : route.name,
     path: route.path,
     params: tab ? { ...route.params, screen: tab.name, params: tab.params } : route.params,
   });

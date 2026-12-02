@@ -8,4 +8,4 @@ export {
   syncInAppWidgetFromQuery,
   useInAppWidgetSync,
 } from "./useInAppWidgetSync";
-export { useWidgetSelectedIdsSuspense } from "./useWidgetSelectedIds";
+export { useWidgetSelectionSuspense } from "./useWidgetSelection";

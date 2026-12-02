@@ -1,5 +1,5 @@
 import { NativeModules, Platform } from "react-native";
-import type { InApp } from "@entities/inapp/types";
+import type { InApp, WidgetSelection } from "@entities/inapp/types";
 
 interface AidWidgetModule {
   updateApps(appsJson: string): Promise<void>;
@@ -12,6 +12,7 @@ export type AidWidgetApp = Pick<InApp, "appId" | "name" | "subtitle" | "iconUrl"
 interface AidWidgetSettings {
   apps: AidWidgetApp[];
   selectedAppIds: string[] | null;
+  includeNewApps?: boolean;
 }
 
 const aidWidgetModule: AidWidgetModule | undefined = NativeModules.AidWidget;
@@ -26,14 +27,18 @@ export const getAidWidgetSettings = async (): Promise<AidWidgetSettings> => {
 };
 
 export const saveAidWidgetSelection = async (
-  appIds: string[],
-  initialIds: readonly string[],
+  selection: WidgetSelection,
+  initialSelection: WidgetSelection,
 ): Promise<void> => {
-  if (appIds.length === initialIds.length && appIds.every((id, index) => id === initialIds[index])) {
+  if (
+    selection.includeNewApps === initialSelection.includeNewApps &&
+    selection.appIds.length === initialSelection.appIds.length &&
+    selection.appIds.every((id, index) => id === initialSelection.appIds[index])
+  ) {
     return;
   }
   if (!aidWidgetModule?.setSelectedApps) throw new Error("AID widget settings are unavailable");
-  await aidWidgetModule.setSelectedApps(JSON.stringify(appIds));
+  await aidWidgetModule.setSelectedApps(JSON.stringify(selection.includeNewApps ? selection : selection.appIds));
 };
 
 export const saveAidAppsToWidget = async (apps: InApp[]): Promise<void> => {

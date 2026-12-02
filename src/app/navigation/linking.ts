@@ -1,4 +1,4 @@
-import type { LinkingOptions } from "@react-navigation/native";
+import type { LinkingOptions, NavigationState } from "@react-navigation/native";
 import * as Linking from "expo-linking";
 import { validateSession } from "@features/auth/session";
 import { deepLinkConfig, deepLinkPrefixes } from "./deepLinkConfig";
@@ -8,15 +8,17 @@ import { pendingDeepLink } from "./pendingDeepLink";
 
 interface CreateLinkingOptions {
   onAuthenticationRequired: () => void;
+  getRootState: () => NavigationState | undefined;
 }
 
 export const createLinking = ({
   onAuthenticationRequired,
+  getRootState,
 }: CreateLinkingOptions): LinkingOptions<RootStackParamList> => ({
   prefixes: deepLinkPrefixes,
   config: deepLinkConfig,
   getStateFromPath: path => getDeepLinkStateFromPath(path),
-  getActionFromState: getWarmDeepLinkAction,
+  getActionFromState: state => getWarmDeepLinkAction(state, getRootState()),
 
   // 콜드 스타트 딥링크가 Landing의 인증 확인을 건너뛰지 않도록 보류한다.
   getInitialURL: async () => {

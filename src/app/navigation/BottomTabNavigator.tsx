@@ -13,13 +13,13 @@ import { useAidWidgetSync } from "@features/inapp/useAidWidgetSync";
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
-export const BottomTabNavigator = () => {
-  useAidWidgetSync();
+const BottomTabs = ({ backBehavior }: { backBehavior?: "none" }) => {
   const position = useTabBarPosition();
 
   return (
     <Tab.Navigator
       initialRouteName="Home"
+      backBehavior={backBehavior}
       tabBar={(props) => <BottomTabBar {...props} position={position} />}
       screenOptions={{
         headerShown: false,
@@ -71,3 +71,10 @@ export const BottomTabNavigator = () => {
     </Tab.Navigator>
   );
 };
+
+export const BottomTabNavigator = () => {
+  useAidWidgetSync();
+  return <BottomTabs />;
+};
+
+export const LinkedTabNavigator = () => <BottomTabs backBehavior="none" />;

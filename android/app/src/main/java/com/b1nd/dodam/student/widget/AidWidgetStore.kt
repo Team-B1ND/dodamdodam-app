@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import org.json.JSONArray
 import org.json.JSONObject
+import org.json.JSONTokener
 
 internal data class AidWidgetApp(
   val appId: String,
@@ -23,6 +24,8 @@ internal data class AidWidgetData(
   val selected: AidWidgetApp?,
   val needsAppSelection: Boolean,
 )
+
+private data class AidWidgetSelection(val appIds: JSONArray, val includeNewApps: Boolean)
 
 /** Stores widget display metadata. Authentication stays in the app. */
 internal object AidWidgetStore {
@@ -66,24 +69,39 @@ internal object AidWidgetStore {
 
   fun settings(context: Context): String {
     val preferences = preferences(context)
+    val selection = savedSelection(preferences)
     return JSONObject()
       .put("apps", JSONArray(preferences.getString(APPS_KEY, "[]") ?: "[]"))
-      .put("selectedAppIds", selectedAppIds(preferences) ?: JSONObject.NULL)
+      .put("selectedAppIds", selection?.appIds ?: JSONObject.NULL)
+      .put("includeNewApps", selection?.includeNewApps == true)
       .toString()
   }
 
   fun setSelectedApps(context: Context, json: String) {
-    val ids = JSONArray(json)
+    val selection = parseSelection(json)
+    val ids = selection.appIds
     for (index in 0 until ids.length()) {
       require((ids.get(index) as? String)?.isNotBlank() == true) { "Invalid AID service ID" }
     }
-    check(preferences(context).edit().putString(SELECTED_APPS_KEY, ids.toString()).commit()) {
+    val stored = if (selection.includeNewApps) {
+      JSONObject().put("appIds", ids).put("includeNewApps", true).toString()
+    } else {
+      ids.toString()
+    }
+    check(preferences(context).edit().putString(SELECTED_APPS_KEY, stored).commit()) {
       "AID widget app selection could not be saved"
     }
   }
 
-  private fun selectedAppIds(preferences: SharedPreferences): JSONArray? =
-    preferences.getString(SELECTED_APPS_KEY, null)?.let { JSONArray(it) }
+  private fun savedSelection(preferences: SharedPreferences): AidWidgetSelection? =
+    preferences.getString(SELECTED_APPS_KEY, null)?.let { runCatching { parseSelection(it) }.getOrNull() }
+
+  private fun parseSelection(json: String): AidWidgetSelection =
+    when (val value = JSONTokener(json).nextValue()) {
+      is JSONArray -> AidWidgetSelection(value, false)
+      is JSONObject -> AidWidgetSelection(value.getJSONArray("appIds"), value.optBoolean("includeNewApps"))
+      else -> error("Invalid AID widget selection")
+    }
 
   fun data(context: Context, widgetId: Int): AidWidgetData {
     val preferences = preferences(context)
@@ -92,17 +110,17 @@ internal object AidWidgetStore {
     val storedName = preferences.getString(nameKey(widgetId), null)
     val selected = apps.firstOrNull { it.appId == appId }
       ?: if (appId != null && storedName != null) AidWidgetApp(appId, storedName) else null
-    val selection = selectedAppIds(preferences)?.takeIf { it.length() > 0 }
-    val visibleApps = if (selection == null) {
+    val selection = savedSelection(preferences)
+    val ids = selection?.appIds?.takeIf { it.length() > 0 }
+    val includeNewApps = selection?.includeNewApps == true
+    val visibleApps = if (ids == null) {
       apps.sortedBy { it.appId != selected?.appId }
     } else {
-      val appsById = apps.associateBy { it.appId }
-      (0 until selection.length())
-        .map { selection.getString(it) }
-        .distinct()
-        .mapNotNull(appsById::get)
+      val remaining = apps.associateBy { it.appId }.toMutableMap()
+      val ordered = (0 until ids.length()).mapNotNull { remaining.remove(ids.getString(it)) }
+      if (includeNewApps) ordered + remaining.values else ordered
     }
-    val needsAppSelection = selection != null && visibleApps.isEmpty() && apps.isNotEmpty()
+    val needsAppSelection = !includeNewApps && ids != null && visibleApps.isEmpty() && apps.isNotEmpty()
     return AidWidgetData(visibleApps, selected, needsAppSelection)
   }
 

@@ -30,6 +30,7 @@ const AppInner = () => {
   const linking = useMemo(
     () =>
       createLinking({
+        getRootState: () => navigationRef.current?.getRootState(),
         onAuthenticationRequired: () => {
           navigationRef.current?.dispatch(
             CommonActions.reset({ index: 0, routes: [{ name: "Login" }] }),
