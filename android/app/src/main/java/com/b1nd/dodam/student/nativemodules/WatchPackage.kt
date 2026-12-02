@@ -11,6 +11,7 @@ class WatchPackage : ReactPackage {
       RNMealWidgetModule(reactContext),
       RNTimetableWidgetModule(reactContext),
       AidWidgetModule(reactContext),
+      AidShortcutModule(reactContext),
     )
 
   override fun createViewManagers(reactContext: ReactApplicationContext): List<ViewManager<*, *>> = emptyList()
