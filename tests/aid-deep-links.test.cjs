@@ -569,3 +569,58 @@ test("widget settings preserve the difference between automatic and empty app se
   await saveAidWidgetSelection([]);
   assert.deepEqual(writes, [["FirstApp"], []]);
 });
+
+test("foreground widget sync reuses a recent successful update and retries a failed save", async () => {
+  const firstSave = deferred();
+  let now = 0;
+  let fetches = 0;
+  let saves = 0;
+  let foreground;
+  let cleanup;
+  const { useAidWidgetSync } = loadTypeScript("src/features/inapp/useAidWidgetSync.ts", {
+    react: { useEffect: effect => { cleanup = effect(); } },
+    "react-native": {
+      AppState: { addEventListener: (_, listener) => {
+        foreground = () => listener("active");
+        return { remove() {} };
+      } },
+    },
+    "@entities/inapp/api/activeApps": {
+      getAllActiveInApps: async () => { fetches++; return []; },
+    },
+    "@shared/lib/widget/aidWidget": {
+      supportsAidWidget: true,
+      saveAidAppsToWidget: async () => {
+        saves++;
+        if (saves === 1) await firstSave.promise;
+        if (saves === 2) throw new Error("Widget save failed");
+      },
+    },
+  }, { performance: { now: () => now } });
+  const settle = () => new Promise(resolve => setImmediate(resolve));
+
+  useAidWidgetSync();
+  foreground();
+  await settle();
+  assert.equal(fetches, 1);
+
+  now = 1000;
+  firstSave.resolve();
+  await settle();
+
+  now = 300999;
+  foreground();
+  await settle();
+  assert.equal(fetches, 1);
+
+  now = 301000;
+  foreground();
+  await settle();
+  assert.equal(fetches, 2);
+
+  foreground();
+  await settle();
+  assert.equal(fetches, 3);
+  assert.equal(saves, 3);
+  cleanup();
+});

@@ -98,7 +98,7 @@ export const AidWidgetSettingsPage = ({ navigation }: Props) => {
             contentContainerStyle={styles.list}
             ListHeaderComponent={
               <Text style={[typo("Caption1", "Medium"), styles.hint, { color: colors.text.tertiary }]}>
-                위젯에 보여줄 앱을 골라주세요. 고른 순서대로 위젯에 표시돼요.
+                위젯에 보여줄 앱을 골라주세요. 고른 순서대로 표시되며, 선택한 앱이 없으면 전체 앱을 보여줘요.
               </Text>
             }
             renderItem={({ item, index }) => {

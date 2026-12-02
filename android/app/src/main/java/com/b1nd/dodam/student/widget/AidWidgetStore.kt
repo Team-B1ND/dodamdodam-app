@@ -92,7 +92,7 @@ internal object AidWidgetStore {
     val storedName = preferences.getString(nameKey(widgetId), null)
     val selected = apps.firstOrNull { it.appId == appId }
       ?: if (appId != null && storedName != null) AidWidgetApp(appId, storedName) else null
-    val selection = selectedAppIds(preferences)
+    val selection = selectedAppIds(preferences)?.takeIf { it.length() > 0 }
     val visibleApps = if (selection == null) {
       apps.sortedBy { it.appId != selected?.appId }
     } else {
@@ -102,8 +102,7 @@ internal object AidWidgetStore {
         .distinct()
         .mapNotNull(appsById::get)
     }
-    val needsAppSelection = selection != null && visibleApps.isEmpty() &&
-      (apps.isNotEmpty() || selection.length() == 0)
+    val needsAppSelection = selection != null && visibleApps.isEmpty() && apps.isNotEmpty()
     return AidWidgetData(visibleApps, selected, needsAppSelection)
   }
 
