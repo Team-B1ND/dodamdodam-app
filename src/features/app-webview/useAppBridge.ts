@@ -9,6 +9,15 @@ import * as FileSystem from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { useNfcRead } from "./screens/NfcRead";
 
+type BridgeTasks = Map<string, { req: { type: string } }>;
+
+const dropPopTasks = () => {
+	const tasks = (core as unknown as { tasks?: BridgeTasks }).tasks;
+	tasks?.forEach((task, id) => {
+		if (task.req.type === Actions.NAVIGATION_POP) tasks.delete(id);
+	});
+};
+
 export const useAppBridge = () => {
 	const navigation = useNavigation();
 	const { webViewProps } = useBridgeCore();
@@ -20,12 +29,10 @@ export const useAppBridge = () => {
 	core.mount(Actions.SYNC, async () => null);
 	core.mount(Actions.ACK, async () => null);
 
-	useEffect(
-		() => () => {
-			(core as unknown as { tasks: Map<string, unknown> }).tasks.clear();
-		},
-		[],
-	);
+	useEffect(() => {
+		dropPopTasks();
+		return dropPopTasks;
+	}, []);
 
 	core.mount(Actions.NAVIGATION_POP, async () => {
 		navigation.goBack();
