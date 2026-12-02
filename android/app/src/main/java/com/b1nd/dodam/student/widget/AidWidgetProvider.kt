@@ -61,6 +61,7 @@ import androidx.glance.text.TextStyle
 import com.b1nd.dodam.student.MainActivity
 import com.b1nd.dodam.student.R
 
+private val widgetBackground = WidgetColors.background
 private val buttonFill = ColorProvider(Color(0xFFE6E6E7), Color(0xFF383A3B))
 private val buttonIcon = ColorProvider(Color(0xFF5D5F60), Color(0xFFDCDDDE))
 private val iconFill = ColorProvider(Color(0xFFDCDDDE), Color(0xFF48494A))
@@ -156,7 +157,7 @@ private fun AidWidgetContent(
   val large = variant == AidWidgetVariant.Large || (adaptive && wide && size.height >= 280.dp)
   val maximumContentHeight = if (large) listMaxHeight else carouselMaxHeight
   val contentHeight = minOf(size.height, maximumContentHeight)
-  val card = GlanceModifier.background(WidgetColors.card).cornerRadius(22.dp)
+  val card = GlanceModifier.background(widgetBackground).cornerRadius(22.dp)
   val frame = GlanceModifier.fillMaxSize().appWidgetBackground()
   val content = GlanceModifier.fillMaxWidth().height(contentHeight)
 
@@ -315,7 +316,7 @@ private fun EmptyContent(context: Context, wide: Boolean, needsAppSelection: Boo
     Box(modifier = GlanceModifier.size(size + 2.dp), contentAlignment = Alignment.BottomEnd) {
       Box(modifier = GlanceModifier.fillMaxSize().background(buttonFill).cornerRadius(size / 4)) {}
       Box(modifier = GlanceModifier.size(size * .45f), contentAlignment = Alignment.Center) {
-        Image(ImageProvider(R.drawable.aid_widget_ring), null, GlanceModifier.fillMaxSize(), colorFilter = ColorFilter.tint(WidgetColors.card))
+        Image(ImageProvider(R.drawable.aid_widget_ring), null, GlanceModifier.fillMaxSize(), colorFilter = ColorFilter.tint(widgetBackground))
         Box(modifier = GlanceModifier.size(size * .16f).background(WidgetColors.white)) {}
         Image(ImageProvider(R.drawable.aid_widget_warn), null, GlanceModifier.size(size * .29f))
       }
