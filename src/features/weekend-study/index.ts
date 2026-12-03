@@ -37,4 +37,9 @@ export {
   PersonalPeriodPicker,
   type PersonalPeriodPickerProps,
 } from "./form/PersonalPeriodPicker";
+export { useWeekendStudyProjectApply } from "./hooks/useWeekendStudyProjectApply";
+export { useWeekendStudyRoomStatus } from "./hooks/useWeekendStudyRoomStatus";
+export { formatPeriodsWithHours } from "./lib/project";
+export { ProjectRoomStep, type RoomSelection } from "./form/ProjectRoomStep";
+export { ProjectApplyForm, type ProjectApplyResult } from "./form/ProjectApplyForm";
 export { WeekendStudyList } from "./list/WeekendStudyList";

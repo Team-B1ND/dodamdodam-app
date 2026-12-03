@@ -22,4 +22,5 @@ export { useNightStudyForm } from "./hooks/useNightStudyForm";
 export { useNightStudyPersonalApply, useNightStudyProjectApply } from "./hooks/useNightStudyApply";
 export { useNightStudyPersonalSuspense, useNightStudyProjectSuspense } from "./hooks/useNightStudySuspense";
 export type { TimeSlot } from "./form/TimeSlotPicker";
-export type { StudentMember } from "./hooks/useNightStudyForm";
+export type { StudentMember, SelectedNightStudyTeam } from "./hooks/useNightStudyForm";
+export { StudentAvatar } from "./student/StudentAvatar";

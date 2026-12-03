@@ -26,6 +26,7 @@ type WeekendStudyNavigation = StackNavigationProp<
 
 const REFRESH_QUERY_KEYS = [
   weekendStudyQueryKeys.myPersonal,
+  weekendStudyQueryKeys.myProject,
   weekendStudyQueryKeys.deadline,
 ] as const;
 

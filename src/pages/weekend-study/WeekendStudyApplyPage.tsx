@@ -1,11 +1,19 @@
-import React, { useCallback } from "react";
-import { StyleSheet } from "react-native";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { BackHandler, StyleSheet, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { StackNavigationProp } from "@react-navigation/stack";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { PersonalApplyForm } from "@features/weekend-study";
+import {
+  PersonalApplyForm,
+  ProjectApplyForm,
+  ProjectRoomStep,
+  getUpcomingSunday,
+  type ProjectApplyResult,
+  type RoomSelection,
+} from "@features/weekend-study";
 import { useTheme } from "@shared/theme";
-import { TopNavBar } from "@shared/ui";
+import type { SegmentedButtonData } from "@shared/ui/buttons/SegmentedButton";
+import { SegmentedButton, TopNavBar } from "@shared/ui";
 import type { WeekendStudyApplyDoneParams } from "./types";
 
 type WeekendStudyApplyStackParamList = {
@@ -18,13 +26,58 @@ type WeekendStudyApplyNavigation = StackNavigationProp<
   "WeekendStudyApply"
 >;
 
+const INITIAL_SEGMENTS: SegmentedButtonData[] = [
+  { text: "개별 자습", value: "personal", isActive: true },
+  { text: "실 대여", value: "project", isActive: false },
+];
+
 export const WeekendStudyApplyPage = () => {
   const { colors } = useTheme();
   const navigation = useNavigation<WeekendStudyApplyNavigation>();
 
-  const handleApplySuccess = useCallback(
+  const [segments, setSegments] = useState(INITIAL_SEGMENTS);
+  const [step, setStep] = useState<"room" | "form">("room");
+  const [selection, setSelection] = useState<RoomSelection | null>(null);
+  const targetDate = useMemo(() => getUpcomingSunday(), []);
+
+  const activeTab = segments.find((segment) => segment.isActive)?.value ?? "personal";
+  const formSelection = activeTab === "project" && step === "form" ? selection : null;
+
+  const handleBack = useCallback(() => {
+    if (formSelection) {
+      setStep("room");
+      return;
+    }
+    navigation.goBack();
+  }, [formSelection, navigation]);
+
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (!formSelection) return false;
+      setStep("room");
+      return true;
+    });
+    return () => subscription.remove();
+  }, [formSelection]);
+
+  const handlePersonalSuccess = useCallback(
     (result: WeekendStudyApplyDoneParams) => {
       navigation.replace("WeekendStudyApplyDone", result);
+    },
+    [navigation],
+  );
+
+  const handleProjectSuccess = useCallback(
+    (result: ProjectApplyResult) => {
+      navigation.replace("WeekendStudyApplyDone", {
+        date: result.date,
+        periods: result.periods,
+        project: {
+          name: result.projectName,
+          roomName: result.roomName,
+          memberCount: result.memberCount,
+        },
+      });
     },
     [navigation],
   );
@@ -34,16 +87,41 @@ export const WeekendStudyApplyPage = () => {
       style={[styles.container, { backgroundColor: colors.background.default }]}
       edges={["top", "bottom", "left", "right"]}
     >
-      <TopNavBar left={<TopNavBar.BackButton onPress={() => navigation.goBack()} />}>
-        <TopNavBar.Title hasBackButton>주말 자습 신청하기</TopNavBar.Title>
+      <TopNavBar left={<TopNavBar.BackButton onPress={handleBack} />}>
+        <TopNavBar.Title hasBackButton>
+          {formSelection ? "실 대여 신청" : "주말 자습 신청하기"}
+        </TopNavBar.Title>
       </TopNavBar>
 
-      {/* 실 대여 탭이 추가되면 이 자리에 SegmentedButton으로 폼을 전환한다. */}
-      <PersonalApplyForm onSuccess={handleApplySuccess} />
+      {formSelection ? (
+        <ProjectApplyForm
+          date={targetDate}
+          selection={formSelection}
+          onSuccess={handleProjectSuccess}
+        />
+      ) : (
+        <>
+          <View style={styles.segment}>
+            <SegmentedButton data={segments} setData={setSegments} />
+          </View>
+
+          {activeTab === "personal" ? (
+            <PersonalApplyForm onSuccess={handlePersonalSuccess} />
+          ) : (
+            <ProjectRoomStep
+              date={targetDate}
+              selection={selection}
+              onChange={setSelection}
+              onNext={() => setStep("form")}
+            />
+          )}
+        </>
+      )}
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  segment: { paddingHorizontal: 16, paddingTop: 12 },
 });

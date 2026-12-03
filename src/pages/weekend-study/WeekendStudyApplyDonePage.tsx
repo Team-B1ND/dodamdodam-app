@@ -3,7 +3,7 @@ import { BackHandler, StyleSheet, Text, View } from "react-native";
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { StackNavigationProp } from "@react-navigation/stack";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { formatDate, formatPeriods } from "@features/weekend-study";
+import { formatDate, formatPeriods, formatPeriodsWithHours } from "@features/weekend-study";
 import { Checkmark } from "@shared/icons/mono";
 import { useTheme } from "@shared/theme";
 import { shapes, typo } from "@shared/tokens";
@@ -28,6 +28,20 @@ export const WeekendStudyApplyDonePage = () => {
   const { colors } = useTheme();
   const navigation = useNavigation<WeekendStudyApplyDoneNavigation>();
   const { params } = useRoute<WeekendStudyApplyDoneRoute>();
+
+  const { project } = params;
+  const rows = project
+    ? [
+        { label: "프로젝트명", value: project.name },
+        { label: "날짜", value: formatDate(params.date) },
+        { label: "시간", value: formatPeriodsWithHours(params.periods) },
+        { label: "희망 실", value: project.roomName },
+        { label: "참여 인원", value: `${project.memberCount}명` },
+      ]
+    : [
+        { label: "날짜", value: formatDate(params.date) },
+        { label: "시간", value: formatPeriods(params.periods) },
+      ];
 
   const handleConfirm = useCallback(() => {
     if (navigation.canGoBack()) {
@@ -65,29 +79,23 @@ export const WeekendStudyApplyDonePage = () => {
             <Checkmark size={24} color={colors.static.white} />
           </View>
           <Text style={[styles.title, { color: colors.text.primary }]}>
-            주말 자습을 신청했어요
+            {project ? "실 대여를 신청했어요" : "주말 자습을 신청했어요"}
           </Text>
         </View>
 
         <View
           style={[styles.card, { backgroundColor: colors.background.surface }]}
         >
-          <View style={styles.infoRow}>
-            <Text style={[styles.infoLabel, { color: colors.text.tertiary }]}>
-              날짜
-            </Text>
-            <Text style={[styles.infoValue, { color: colors.text.primary }]}>
-              {formatDate(params.date)}
-            </Text>
-          </View>
-          <View style={styles.infoRow}>
-            <Text style={[styles.infoLabel, { color: colors.text.tertiary }]}>
-              시간
-            </Text>
-            <Text style={[styles.infoValue, { color: colors.text.primary }]}>
-              {formatPeriods(params.periods)}
-            </Text>
-          </View>
+          {rows.map((row) => (
+            <View key={row.label} style={styles.infoRow}>
+              <Text style={[styles.infoLabel, { color: colors.text.tertiary }]}>
+                {row.label}
+              </Text>
+              <Text style={[styles.infoValue, { color: colors.text.primary }]}>
+                {row.value}
+              </Text>
+            </View>
+          ))}
         </View>
       </View>
 

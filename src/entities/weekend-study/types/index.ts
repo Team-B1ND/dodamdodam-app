@@ -52,3 +52,27 @@ export interface WeekendStudyDeadline {
   endDayOfWeek: DayOfWeek;
   endTime: WeekendStudyTime;
 }
+
+export type WeekendStudyRoomPeriodStatus = "AVAILABLE" | "RESERVED" | "BLOCKED";
+
+export interface WeekendStudyRoomPeriod {
+  period: number;
+  status: WeekendStudyRoomPeriodStatus;
+  reason: string | null;
+}
+
+export interface WeekendStudyRoomStatus {
+  id: number;
+  name: string;
+  floor: number;
+  periods: WeekendStudyRoomPeriod[];
+}
+
+export interface WeekendStudyProjectRequest {
+  name: string;
+  description: string;
+  date: string;
+  periods: number[];
+  members: string[];
+  roomId: number;
+}
