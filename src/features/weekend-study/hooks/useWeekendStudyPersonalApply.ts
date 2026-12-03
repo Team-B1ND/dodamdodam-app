@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   weekendStudyApi,
   weekendStudyQueryKeys,
+  type WeekendStudyPersonal,
   type WeekendStudyPersonalRequest,
 } from "@entities/weekend-study";
 import { toast } from "@shared/ui";
@@ -16,20 +17,31 @@ const notifyApplyError = (error: unknown) => {
   );
   if (!message) return;
 
-  toast.warning(message, { position: "top" });
+  toast.error(message, { position: "top" });
 };
 
 export const useWeekendStudyPersonalApply = () => {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
-    mutationFn: (request: WeekendStudyPersonalRequest) =>
-      weekendStudyApi.createPersonal(request),
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: weekendStudyQueryKeys.myPersonal }),
-        queryClient.invalidateQueries({ queryKey: weekendStudyQueryKeys.myProject }),
-      ]);
+    mutationFn: ({
+      request,
+      existing,
+    }: {
+      request: WeekendStudyPersonalRequest;
+      existing?: WeekendStudyPersonal;
+    }) =>
+      existing
+        ? weekendStudyApi.updatePersonal(existing.id, {
+            date: request.date,
+            periods: [...new Set([...existing.periods, ...request.periods])].sort(
+              (a, b) => a - b,
+            ),
+          })
+        : weekendStudyApi.createPersonal(request),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: weekendStudyQueryKeys.myPersonal });
+      void queryClient.invalidateQueries({ queryKey: weekendStudyQueryKeys.myProject });
     },
     onError: async (error) => {
       notifyApplyError(error);
@@ -51,11 +63,14 @@ export const useWeekendStudyPersonalApply = () => {
   });
 
   const apply = useCallback(
-    async (request: WeekendStudyPersonalRequest): Promise<boolean> => {
+    async (
+      request: WeekendStudyPersonalRequest,
+      existing?: WeekendStudyPersonal,
+    ): Promise<boolean> => {
       if (mutation.isPending) return false;
 
       try {
-        await mutation.mutateAsync(request);
+        await mutation.mutateAsync({ request, existing });
         return true;
       } catch {
         return false;

@@ -51,7 +51,7 @@ export const WeekendStudyApplyDonePage = () => {
       edges={["top", "bottom", "left", "right"]}
     >
       <TopNavBar>
-        <TopNavBar.Title hasBackButton>신청 완료</TopNavBar.Title>
+        <TopNavBar.Title>신청 완료</TopNavBar.Title>
       </TopNavBar>
 
       <View style={styles.content}>

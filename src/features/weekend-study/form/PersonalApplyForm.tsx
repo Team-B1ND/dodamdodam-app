@@ -16,7 +16,7 @@ import {
 } from "../lib/deadline";
 import { PersonalPeriodPicker } from "./PersonalPeriodPicker";
 
-const EMPTY_PERIOD_ERROR = "시간을 1개 이상 선택하세요.";
+const EMPTY_PERIOD_ERROR = "시간을 1개 이상 선택해주세요.";
 
 export interface PersonalApplyFormProps {
   onSuccess: (result: { date: string; periods: number[] }) => void;
@@ -27,8 +27,10 @@ export const PersonalApplyForm = ({ onSuccess }: PersonalApplyFormProps) => {
   const targetDate = useMemo(() => getUpcomingSunday(), []);
 
   const { deadline, isOpen, isClosed } = useWeekendStudyDeadline();
-  const { data: myPersonal = [] } = useWeekendStudyMyPersonal();
-  const { data: myProject = [] } = useWeekendStudyMyProject();
+  const personalQuery = useWeekendStudyMyPersonal();
+  const projectQuery = useWeekendStudyMyProject();
+  const myPersonal = personalQuery.data;
+  const myProject = projectQuery.data;
   const { apply, isLoading } = useWeekendStudyPersonalApply();
 
   const [selectedPeriods, setSelectedPeriods] = useState<number[]>([]);
@@ -37,13 +39,13 @@ export const PersonalApplyForm = ({ onSuccess }: PersonalApplyFormProps) => {
   const appliedPeriods = useMemo(() => {
     const set = new Set<number>();
 
-    for (const item of myPersonal) {
+    for (const item of myPersonal ?? []) {
       if (item.date === targetDate) {
         for (const period of item.periods) set.add(period);
       }
     }
 
-    for (const item of myProject) {
+    for (const item of myProject ?? []) {
       if (item.date === targetDate) {
         for (const period of item.periods) set.add(period);
       }
@@ -51,6 +53,20 @@ export const PersonalApplyForm = ({ onSuccess }: PersonalApplyFormProps) => {
 
     return set;
   }, [myPersonal, myProject, targetDate]);
+
+  const isReady = myPersonal !== undefined && myProject !== undefined;
+  const loadFailed = !isReady && (personalQuery.isError || projectQuery.isError);
+  const canApply = isOpen && isReady;
+
+  const existingPersonal = useMemo(
+    () => myPersonal?.find((item) => item.date === targetDate),
+    [myPersonal, targetDate],
+  );
+
+  const handleRetryLoad = useCallback(() => {
+    void personalQuery.refetch();
+    void projectQuery.refetch();
+  }, [personalQuery, projectQuery]);
 
   // 409 재조회 등으로 이미 신청된 교시가 갱신되면 선택 목록에서 제외한다.
   useEffect(() => {
@@ -62,22 +78,19 @@ export const PersonalApplyForm = ({ onSuccess }: PersonalApplyFormProps) => {
 
   const handleTogglePeriod = useCallback(
     (period: number) => {
-      if (!isOpen || appliedPeriods.has(period)) return;
+      if (!canApply || appliedPeriods.has(period)) return;
 
-      setSelectedPeriods((prev) => {
-        const exists = prev.includes(period);
-        const next = exists
-          ? prev.filter((p) => p !== period)
-          : [...prev, period];
-        if (next.length > 0) setValidationError(null);
-        return next;
-      });
+      const next = selectedPeriods.includes(period)
+        ? selectedPeriods.filter((p) => p !== period)
+        : [...selectedPeriods, period];
+      setSelectedPeriods(next);
+      if (next.length > 0) setValidationError(null);
     },
-    [isOpen, appliedPeriods],
+    [canApply, appliedPeriods, selectedPeriods],
   );
 
   const handleSubmit = useCallback(async () => {
-    if (!isOpen || isLoading) return;
+    if (!canApply || isLoading) return;
 
     const periods = selectedPeriods
       .filter((period) => !appliedPeriods.has(period))
@@ -89,11 +102,21 @@ export const PersonalApplyForm = ({ onSuccess }: PersonalApplyFormProps) => {
     }
 
     setValidationError(null);
-    const succeeded = await apply({ date: targetDate, periods });
+    const succeeded = await apply({ date: targetDate, periods }, existingPersonal);
     if (succeeded) {
-      onSuccess({ date: targetDate, periods });
+      const all = [...new Set([...(existingPersonal?.periods ?? []), ...periods])];
+      onSuccess({ date: targetDate, periods: all.sort((a, b) => a - b) });
     }
-  }, [isOpen, isLoading, selectedPeriods, appliedPeriods, apply, targetDate, onSuccess]);
+  }, [
+    canApply,
+    isLoading,
+    selectedPeriods,
+    appliedPeriods,
+    apply,
+    existingPersonal,
+    targetDate,
+    onSuccess,
+  ]);
 
   const noticeText = isClosed
     ? DEADLINE_CLOSED_MESSAGE
@@ -108,6 +131,22 @@ export const PersonalApplyForm = ({ onSuccess }: PersonalApplyFormProps) => {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        {loadFailed ? (
+          <View style={styles.loadError}>
+            <Text style={[styles.notice, { color: colors.status.error }]}>
+              내 신청 내역을 불러오지 못했어요.
+            </Text>
+            <FilledButton
+              role="assistive"
+              size="large"
+              display="fill"
+              onPress={handleRetryLoad}
+            >
+              다시 시도
+            </FilledButton>
+          </View>
+        ) : null}
+
         {noticeText ? (
           <Text
             style={[
@@ -131,8 +170,8 @@ export const PersonalApplyForm = ({ onSuccess }: PersonalApplyFormProps) => {
         <PersonalPeriodPicker
           selectedPeriods={selectedPeriods}
           appliedPeriods={appliedPeriods}
-          disabled={!isOpen}
-          errorMessage={isOpen ? validationError : null}
+          disabled={!canApply}
+          errorMessage={canApply ? validationError : null}
           onToggle={handleTogglePeriod}
         />
       </ScrollView>
@@ -141,7 +180,7 @@ export const PersonalApplyForm = ({ onSuccess }: PersonalApplyFormProps) => {
         <FilledButton
           size="large"
           display="fill"
-          disabled={!isOpen}
+          disabled={!canApply}
           isLoading={isLoading}
           onPress={handleSubmit}
         >
@@ -169,6 +208,9 @@ const styles = StyleSheet.create({
   notice: {
     ...typo("Caption2", "Regular"),
     lineHeight: 18,
+  },
+  loadError: {
+    gap: 12,
   },
   dateRow: {
     flexDirection: "row",

@@ -26,6 +26,9 @@ export const weekendStudyApi = {
   createPersonal: (body: WeekendStudyPersonalRequest) =>
     basicApiHandler.post<ApiResponse>("/weekendstudy/personal", body),
 
+  updatePersonal: (id: string, body: WeekendStudyPersonalRequest) =>
+    basicApiHandler.patch<ApiResponse>(`/weekendstudy/personal/${id}`, body),
+
   cancel: (id: string) =>
     basicApiHandler.delete<ApiResponse>(`/weekendstudy/${id}`),
 };
