@@ -1,6 +1,7 @@
 import * as SecureStore from "expo-secure-store";
 import type { WidgetSelection } from "../types";
 
+// src/shared/lib/widget/clearWidgetData.ts에서도 같은 키를 삭제한다.
 const WIDGET_SELECTION_KEY = "inapp_widget_selected_ids";
 
 const parseSelection = (raw: string | null): WidgetSelection => {
@@ -33,5 +34,9 @@ export const widgetSelectionStorage = {
     const appIds = [...new Set(selection.appIds)];
     const stored = selection.includeNewApps ? { ...selection, appIds } : appIds;
     await SecureStore.setItemAsync(WIDGET_SELECTION_KEY, JSON.stringify(stored));
+  },
+
+  clear: async () => {
+    await SecureStore.deleteItemAsync(WIDGET_SELECTION_KEY);
   },
 };

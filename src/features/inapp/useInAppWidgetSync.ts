@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import { Platform } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
@@ -7,7 +7,7 @@ import { inappQueryKeys } from "@entities/inapp/api/queryKeys";
 import { widgetSelectionStorage } from "@entities/inapp/storage/widgetSelectionStorage";
 import type { InApp, WidgetSelection } from "@entities/inapp/types";
 import { getSelectedWidgetAppIds } from "@entities/inapp/widgetSelection";
-import { saveInAppsToWidget } from "@shared/lib/widget/inAppWidget";
+import { saveInAppsToWidget, setWidgetCacheCleaner } from "@shared/lib/widget/inAppWidget";
 
 // 위젯은 Medium 4개 · Large 5개씩 넘겨 보므로 몇 페이지 분량만 있으면 충분하다.
 const WIDGET_APP_COUNT = 30;
@@ -101,11 +101,30 @@ export const syncInAppWidgetFromQuery = async (
 };
 
 /**
+ * 진행 중인 위젯 동기화를 무효화하고 React Query의 위젯·미니앱 캐시를 비운다.
+ */
+export const clearInAppWidgetCache = async (queryClient: QueryClient) => {
+  latestSyncVersion++;
+  await Promise.allSettled([
+    queryClient.cancelQueries({ queryKey: inappQueryKeys.widgetApps }),
+    queryClient.cancelQueries({ queryKey: inappQueryKeys.widgetSelection }),
+    queryClient.cancelQueries({ queryKey: inappQueryKeys.activeApps }),
+  ]);
+  queryClient.removeQueries({ queryKey: inappQueryKeys.widgetApps });
+  queryClient.removeQueries({ queryKey: inappQueryKeys.widgetSelection });
+  queryClient.removeQueries({ queryKey: inappQueryKeys.activeApps });
+};
+
+/**
  * 앱인도담 위젯이 쓸 미니앱 목록을 받아 App Group에 저장한다.
  * 위젯 저장 경로를 하나로 통일해 홈·미니앱 탭 어디로 진입해도 같은 목록을 쓴다.
  */
 export const useInAppWidgetSync = () => {
   const queryClient = useQueryClient();
+
+  useEffect(() => {
+    setWidgetCacheCleaner(() => clearInAppWidgetCache(queryClient));
+  }, [queryClient]);
 
   useQuery({
     queryKey: inappQueryKeys.widgetApps,

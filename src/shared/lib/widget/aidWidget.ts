@@ -47,3 +47,19 @@ export const saveAidAppsToWidget = async (apps: InApp[]): Promise<void> => {
     apps.map(({ appId, name, subtitle, iconUrl, darkIconUrl }) => ({ appId, name, subtitle, iconUrl, darkIconUrl })),
   ));
 };
+
+export const clearAidWidgetData = async (): Promise<void> => {
+  if (!supportsAidWidget) return;
+  try {
+    await aidWidgetModule!.updateApps("[]");
+  } catch {
+    // 목록 정리 실패가 선택 초기화나 로그아웃을 막지 않게 한다.
+  }
+  if (typeof aidWidgetModule?.setSelectedApps === "function") {
+    try {
+      await aidWidgetModule.setSelectedApps("[]");
+    } catch {
+      // 선택 초기화 실패가 로그아웃을 막지 않게 한다.
+    }
+  }
+};

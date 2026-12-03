@@ -17,4 +17,14 @@ class RNInAppWidgetModule: NSObject {
     }
     WidgetCenter.shared.reloadTimelines(ofKind: "AppInWidget")
   }
+
+  @objc
+  func clearInApps() {
+    let defaults = UserDefaults(suiteName: "group.com.b1nd.dodam.student.shared")
+    defaults?.removeObject(forKey: "widgetInApps")
+    for layout in ["small", "medium", "large"] {
+      defaults?.removeObject(forKey: "appInWidgetPage.\(layout)")
+    }
+    WidgetCenter.shared.reloadTimelines(ofKind: "AppInWidget")
+  }
 }
