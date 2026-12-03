@@ -303,6 +303,97 @@ test("opened notifications navigate on the current stack and initial notificatio
   }
 });
 
+function createNotificationFixture({
+  initialMessage = null,
+  authenticated = true,
+  getCurrentRoute = () => ({ name: "Home" }),
+  rootState = { index: 0, routes: [{ name: "Main" }] },
+  navigationReady = true,
+} = {}) {
+  const actions = [];
+  const resets = [];
+  const readIds = [];
+  let validationRequests = 0;
+  let openNotification;
+  const { pendingDeepLink, resolvePendingNavigation } = loadPendingNavigation();
+  const { setupNotificationNavigation } = loadTypeScript("src/app/navigation/notificationNavigator.ts", {
+    "@react-navigation/native": { CommonActions },
+    "@react-native-firebase/messaging": {
+      default: () => ({
+        onNotificationOpenedApp: listener => { openNotification = listener; },
+        getInitialNotification: async () => initialMessage,
+      }),
+    },
+    "@entities/notification/api": {
+      notificationApi: { markAsRead: async id => { readIds.push(id); } },
+    },
+    "@features/auth/session": {
+      validateSession: async () => {
+        validationRequests += 1;
+        return authenticated;
+      },
+    },
+    "@shared/config": { LANDING_ROUTE: "Landing" },
+    "./deepLinkConfig": config,
+    "./deepLinkResolver": resolver,
+    "./pendingDeepLink": { pendingDeepLink },
+  });
+  const navigationRef = {
+    current: navigationReady ? {
+      getCurrentRoute,
+      getRootState: () => rootState,
+      dispatch: action => actions.push(action),
+      resetRoot: state => resets.push(state),
+    } : null,
+  };
+  setupNotificationNavigation(navigationRef);
+  return {
+    actions,
+    resets,
+    readIds,
+    pendingDeepLink,
+    resolvePendingNavigation,
+    open: message => openNotification(message),
+    flush: () => new Promise(resolve => setImmediate(resolve)),
+    get validationRequests() { return validationRequests; },
+  };
+}
+
+test("cold-start notifications are saved to pendingDeepLink while Landing is active or navigation is not ready", async () => {
+  for (const [navigationReady, route] of [[false, undefined], [true, undefined], [true, { name: "Landing" }]]) {
+    const deepLink = createNotificationFixture({
+      initialMessage: { data: { appUrl: "/apps/Mixed-Case", id: "notif-1" } },
+      navigationReady,
+      getCurrentRoute: () => route,
+    });
+    await deepLink.flush();
+    assert.deepEqual(deepLink.pendingDeepLink.peek(), {
+      type: "deepLink",
+      url: "dodamdodam://apps/Mixed-Case",
+      notificationId: "notif-1",
+    });
+    assert.equal(deepLink.validationRequests, 0);
+    assert.deepEqual(deepLink.readIds, []);
+    assert.deepEqual(deepLink.actions, []);
+    assert.deepEqual(deepLink.resets, []);
+
+    const web = createNotificationFixture({
+      initialMessage: { data: { appUrl: "https://services.example/", path: "/notice", appName: "Notice", id: "notif-2" } },
+      navigationReady,
+      getCurrentRoute: () => route,
+    });
+    await web.flush();
+    assert.deepEqual(web.pendingDeepLink.peek(), {
+      type: "webView",
+      appUrl: "https://services.example/notice",
+      name: "Notice",
+      notificationId: "notif-2",
+    });
+    assert.equal(web.validationRequests, 0);
+    assert.deepEqual(web.readIds, []);
+  }
+});
+
 test("authenticated warm entry emits the recognized link", async () => {
   const fixture = createLinkingFixture();
   const emitted = [];

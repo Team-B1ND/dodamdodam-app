@@ -67,8 +67,24 @@ async function handleNotificationNavigation(
   const deepLinkState = deepLinkUrl ? resolveDeepLink(deepLinkUrl) : undefined;
   if (!webView && !deepLinkState) return;
 
-  // 콜드 스타트에서는 Landing이 인증을 확인하고 화면을 정할 때까지 기다린다.
-  if (!(await waitUntilSplashCleared(navigationRef))) return;
+  const savePendingTarget = () => {
+    if (deepLinkUrl) {
+      pendingDeepLink.save(deepLinkUrl, data.id);
+    } else {
+      pendingDeepLink.saveWebView(toWebViewUrl(data), data.appName ?? "", data.id);
+    }
+  };
+
+  if (coldStart) {
+    // 콜드 스타트에서 스플래시가 아직 끝나지 않았으면 Landing이 세션 확인 후 이어서 열도록 보류한다.
+    const currentRoute = navigationRef.current?.getCurrentRoute();
+    if (!currentRoute || currentRoute.name === LANDING_ROUTE) {
+      savePendingTarget();
+      return;
+    }
+  } else if (!(await waitUntilSplashCleared(navigationRef))) {
+    return;
+  }
 
   const authenticated = await validateSession();
   const navigation = navigationRef.current;
@@ -76,11 +92,7 @@ async function handleNotificationNavigation(
 
   if (!authenticated) {
     // 딥링크와 웹 알림 모두 로그인 후 이어서 열도록 보류한다.
-    if (deepLinkUrl) {
-      pendingDeepLink.save(deepLinkUrl, data.id);
-    } else {
-      pendingDeepLink.saveWebView(toWebViewUrl(data), data.appName ?? "", data.id);
-    }
+    savePendingTarget();
     navigation.dispatch(CommonActions.reset({ index: 0, routes: [{ name: "Login" }] }));
     return;
   }
