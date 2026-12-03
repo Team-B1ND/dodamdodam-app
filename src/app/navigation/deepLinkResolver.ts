@@ -75,6 +75,10 @@ export function getWarmDeepLinkAction(state: DeepLinkState, rootState?: Navigati
   }
   const nested = route.state;
   const tab = nested?.routes[nested.index ?? nested.routes.length - 1];
+  if (route.name === "Main" && tab?.name === "Aid" &&
+      (isAidScreen || current?.name === "AidEntry")) {
+    return StackActions.popTo("Main", { screen: "Aid" });
+  }
   // Main 위에 열린 화면이 있으면 별도 탭으로 열어 뒤로 갈 때 해당 화면을 보존한다.
   const coveredMain = route.name === "Main" && rootState &&
     rootState.routes[rootState.index]?.name !== "Main" &&

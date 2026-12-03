@@ -241,6 +241,12 @@ test("an AID shortcut replaces an open mini-app or its intro, while preserving a
   const web = router.getStateForAction(home, CommonActions.navigate("AppWebView"), options);
   const opened = router.getStateForAction(web, resolver.getWarmDeepLinkAction(link, web), options);
   assert.deepEqual(opened.routes.map(route => route.name), ["Main", "AppWebView", "AidEntry"]);
+
+  const shortcut = router.getStateForAction(home, CommonActions.navigate("AppWebView", { aidAppId: "First" }), options);
+  const returnToAid = resolver.getWarmDeepLinkAction(resolveDeepLink("dodamdodam://aid"), shortcut);
+  const list = router.getStateForAction(shortcut, returnToAid, options);
+  assert.deepEqual(list.routes.map(route => route.name), ["Main"]);
+  assert.deepEqual(list.routes[0].params, { screen: "Aid" });
 });
 
 test("opened notifications navigate on the current stack and initial notifications keep the parent tab", async () => {
