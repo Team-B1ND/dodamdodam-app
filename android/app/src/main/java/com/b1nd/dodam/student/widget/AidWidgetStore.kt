@@ -1,6 +1,5 @@
 package com.b1nd.dodam.student.widget
 
-import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.SharedPreferences
 import kotlinx.coroutines.channels.awaitClose
@@ -21,7 +20,6 @@ internal data class AidWidgetApp(
 
 internal data class AidWidgetData(
   val apps: List<AidWidgetApp>,
-  val selected: AidWidgetApp?,
   val needsAppSelection: Boolean,
 )
 
@@ -52,20 +50,10 @@ internal object AidWidgetStore {
           .put("darkIconUrl", app.darkIconUrl))
       }
     }.toString()
-    val preferences = preferences(context)
-    val editor = preferences.edit().putString(APPS_KEY, serialized)
-    val names = apps.associate { it.appId to it.name }
-    val manager = AppWidgetManager.getInstance(context)
-    AidWidgetVariant.entries.asSequence()
-      .flatMap { manager.getAppWidgetIds(it.component(context)).asSequence() }
-      .forEach { widgetId ->
-        val selectedId = preferences.getString(idKey(widgetId), null)
-        names[selectedId]?.let { editor.putString(nameKey(widgetId), it) }
-      }
-    check(editor.commit()) { "AID service catalogue could not be saved" }
+    check(preferences(context).edit().putString(APPS_KEY, serialized).commit()) {
+      "AID service catalogue could not be saved"
+    }
   }
-
-  fun selection(context: Context, widgetId: Int): AidWidgetApp? = data(context, widgetId).selected
 
   fun settings(context: Context): String {
     val preferences = preferences(context)
@@ -103,53 +91,32 @@ internal object AidWidgetStore {
       else -> error("Invalid AID widget selection")
     }
 
-  fun data(context: Context, widgetId: Int): AidWidgetData {
-    val preferences = preferences(context)
+  fun data(context: Context): AidWidgetData {
     val apps = apps(context)
-    val appId = preferences.getString(idKey(widgetId), null)
-    val storedName = preferences.getString(nameKey(widgetId), null)
-    val selected = apps.firstOrNull { it.appId == appId }
-      ?: if (appId != null && storedName != null) AidWidgetApp(appId, storedName) else null
-    val selection = savedSelection(preferences)
+    val selection = savedSelection(preferences(context))
     val ids = selection?.appIds?.takeIf { it.length() > 0 }
     val includeNewApps = selection?.includeNewApps == true
     val visibleApps = if (ids == null) {
-      apps.sortedBy { it.appId != selected?.appId }
+      apps
     } else {
       val remaining = apps.associateBy { it.appId }.toMutableMap()
       val ordered = (0 until ids.length()).mapNotNull { remaining.remove(ids.getString(it)) }
       if (includeNewApps) ordered + remaining.values else ordered
     }
     val needsAppSelection = !includeNewApps && ids != null && visibleApps.isEmpty() && apps.isNotEmpty()
-    return AidWidgetData(visibleApps, selected, needsAppSelection)
+    return AidWidgetData(visibleApps, needsAppSelection)
   }
 
   // Glance keeps a composition alive after rendering; updateAll alone does not reload its data.
-  fun observe(context: Context, widgetId: Int): Flow<AidWidgetData> = callbackFlow {
+  fun observe(context: Context): Flow<AidWidgetData> = callbackFlow {
     val preferences = preferences(context)
     val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-      trySend(data(context, widgetId))
+      trySend(data(context))
     }
     preferences.registerOnSharedPreferenceChangeListener(listener)
-    trySend(data(context, widgetId))
+    trySend(data(context))
     awaitClose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
   }.distinctUntilChanged()
-
-  fun select(context: Context, widgetId: Int, app: AidWidgetApp?) {
-    val editor = preferences(context).edit()
-    if (app == null) {
-      editor.remove(idKey(widgetId)).remove(nameKey(widgetId))
-    } else {
-      editor.putString(idKey(widgetId), app.appId).putString(nameKey(widgetId), app.name)
-    }
-    check(editor.commit()) { "AID widget selection could not be saved" }
-  }
-
-  fun delete(context: Context, widgetIds: IntArray) {
-    val editor = preferences(context).edit()
-    widgetIds.forEach { editor.remove(idKey(it)).remove(nameKey(it)) }
-    editor.apply()
-  }
 
   private fun parseApps(json: String): List<AidWidgetApp> {
     val array = JSONArray(json)
@@ -165,7 +132,4 @@ internal object AidWidgetStore {
   }
 
   private fun JSONObject.iconUrl(key: String) = (opt(key) as? String)?.takeIf { it.isNotBlank() }
-
-  private fun idKey(widgetId: Int) = "widget_${widgetId}_id"
-  private fun nameKey(widgetId: Int) = "widget_${widgetId}_name"
 }

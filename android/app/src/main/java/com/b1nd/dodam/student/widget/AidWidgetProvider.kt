@@ -78,20 +78,13 @@ private val listMaxHeight = listHeaderHeight + listRowHeight * listMaxRows + lis
 
 abstract class AidWidgetReceiver : GlanceAppWidgetReceiver() {
   override val glanceAppWidget: GlanceAppWidget = AidWidget()
-
-  override fun onDeleted(context: Context, appWidgetIds: IntArray) {
-    AidWidgetStore.delete(context, appWidgetIds)
-    super.onDeleted(context, appWidgetIds)
-  }
 }
 
-class AidWidgetProvider : AidWidgetReceiver()
 class AidSmallWidgetProvider : AidWidgetReceiver()
 class AidMediumWidgetProvider : AidWidgetReceiver()
 class AidLargeWidgetProvider : AidWidgetReceiver()
 
 internal enum class AidWidgetVariant(val receiver: Class<out AidWidgetReceiver>) {
-  Adaptive(AidWidgetProvider::class.java),
   Small(AidSmallWidgetProvider::class.java),
   Medium(AidMediumWidgetProvider::class.java),
   Large(AidLargeWidgetProvider::class.java);
@@ -114,9 +107,9 @@ internal class AidWidget : GlanceAppWidget() {
     val widgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
     val variant = AidWidgetVariant.of(context, widgetId) ?: return
     provideContent {
-      val data by remember(widgetId) {
-        AidWidgetStore.observe(context, widgetId)
-      }.collectAsState(initial = AidWidgetStore.data(context, widgetId))
+      val data by remember {
+        AidWidgetStore.observe(context)
+      }.collectAsState(initial = AidWidgetStore.data(context))
       AidWidgetContent(context, variant, data, currentState(pagePreference) ?: 0)
     }
   }
@@ -144,30 +137,13 @@ private fun AidWidgetContent(
   savedPage: Int,
 ) {
   val size = LocalSize.current
-  val adaptive = variant == AidWidgetVariant.Adaptive
-  val wide = variant == AidWidgetVariant.Medium || variant == AidWidgetVariant.Large ||
-    (adaptive && size.width >= 280.dp)
-  val large = variant == AidWidgetVariant.Large || (adaptive && wide && size.height >= 280.dp)
+  val wide = variant == AidWidgetVariant.Medium || variant == AidWidgetVariant.Large
+  val large = variant == AidWidgetVariant.Large
   val maximumContentHeight = if (large) listMaxHeight else carouselMaxHeight
   val contentHeight = minOf(size.height, maximumContentHeight)
   val card = GlanceModifier.background(widgetBackground).cornerRadius(22.dp)
   val frame = GlanceModifier.fillMaxSize().appWidgetBackground()
   val content = GlanceModifier.fillMaxWidth().height(contentHeight)
-
-  // A launcher can retain the bounds of a legacy widget after an upgrade.
-  if (adaptive && (size.width < 110.dp || size.height < 110.dp)) {
-    Box(
-      modifier = frame.then(card).clickable(actionStartActivity(openDodam(context, "aid"))),
-      contentAlignment = Alignment.Center,
-    ) {
-      Text(
-        context.getString(R.string.aid_widget_badge),
-        style = TextStyle(color = WidgetColors.label, fontSize = 12.sp),
-        maxLines = 1,
-      )
-    }
-    return
-  }
 
   // Launchers can still allocate extra rows to narrow widgets. Keep the card at its supported height.
   Box(modifier = if (large) frame.then(card) else frame, contentAlignment = Alignment.TopCenter) {
