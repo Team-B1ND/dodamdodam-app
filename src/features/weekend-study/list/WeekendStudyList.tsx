@@ -7,7 +7,7 @@ import { FullMoonFace } from "@shared/icons/illustration";
 import { WeekendStudyCard } from "../card/WeekendStudyCard";
 import { WeekendStudyCardSkeleton } from "../card/WeekendStudyCardSkeleton";
 import { useWeekendStudyMyPersonal } from "../hooks/useWeekendStudyList";
-import { formatDate } from "../lib/date";
+import { formatDate, toKst, toYmd } from "../lib/date";
 import { formatPeriods } from "../lib/period";
 import { WeekendStudyCancelDialog } from "./WeekendStudyCancelDialog";
 
@@ -47,7 +47,7 @@ const WeekendStudyListComponent = ({
   const { colors } = useTheme();
   const overlay = useOverlay();
   const {
-    data: items = [],
+    data,
     isPending,
     isError,
     isFetching,
@@ -74,13 +74,20 @@ const WeekendStudyListComponent = ({
     [overlay],
   );
 
-  if (isPending || (isError && isFetching)) {
+  const hasData = data !== undefined;
+
+  // 캐시된 목록이 있으면 재조회가 실패해도 목록을 유지한다.
+  if (!hasData && (isPending || isFetching)) {
     return <WeekendStudyCardSkeleton />;
   }
 
-  if (isError) {
+  if (!hasData && isError) {
     return <WeekendStudyListError onRetry={handleRetry} />;
   }
+
+  const today = toYmd(toKst(new Date()));
+
+  const items = data ?? [];
 
   if (items.length === 0) {
     return (
@@ -114,7 +121,11 @@ const WeekendStudyListComponent = ({
             { label: "날짜", value: formatDate(item.date) },
             { label: "시간", value: formatPeriods(item.periods) },
           ]}
-          onDelete={isOpen ? () => handleOpenCancelDialog(item.id) : undefined}
+          onDelete={
+            isOpen && item.date >= today
+              ? () => handleOpenCancelDialog(item.id)
+              : undefined
+          }
         />
       ))}
     </View>

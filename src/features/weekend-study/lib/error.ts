@@ -64,12 +64,16 @@ export const getWeekendStudyErrorMessage = (
   return serverMessage ?? fallbackMessage;
 };
 
-/** 4xx 클라이언트 오류는 재시도해도 결과가 같으므로 즉시 실패 처리한다. */
+/**
+ * 4xx는 재시도해도 결과가 같고, 인터셉터가 토스트를 띄우는 5xx·네트워크 오류는
+ * 재시도하면 토스트가 시도마다 반복되므로 모두 즉시 실패 처리한다.
+ */
 export const shouldRetryWeekendStudyQuery = (
   failureCount: number,
   error: unknown,
 ): boolean => {
   if (failureCount >= 1) return false;
+  if (isHandledByCommonInterceptor(error)) return false;
   if (axios.isAxiosError(error)) {
     const status = error.response?.status;
     if (status !== undefined && status >= 400 && status < 500) {

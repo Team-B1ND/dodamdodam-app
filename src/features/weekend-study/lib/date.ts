@@ -10,8 +10,11 @@ const parseYmd = (ymd: string): Date => {
   return new Date(y, m - 1, d);
 };
 
+export const toKst = (date: Date): Date =>
+  new Date(date.getTime() + (date.getTimezoneOffset() + 540) * 60000);
+
 /** 이번 주 일요일(오늘이 일요일이면 오늘)을 yyyy-MM-dd 형식으로 반환한다. */
-export const getUpcomingSunday = (base = new Date()): string => {
+export const getUpcomingSunday = (base = toKst(new Date())): string => {
   const date = new Date(base.getFullYear(), base.getMonth(), base.getDate());
   date.setDate(date.getDate() + ((7 - date.getDay()) % 7));
   return toYmd(date);

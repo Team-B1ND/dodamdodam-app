@@ -35,6 +35,7 @@ export const WeekendStudyPage = () => {
   const {
     isOpen,
     isClosed,
+    isError,
     refetch: refetchDeadline,
   } = useWeekendStudyDeadline();
 
@@ -77,6 +78,12 @@ export const WeekendStudyPage = () => {
         {isClosed ? (
           <Text style={[styles.closedNotice, { color: colors.status.error }]}>
             {DEADLINE_CLOSED_MESSAGE}
+          </Text>
+        ) : null}
+
+        {isError ? (
+          <Text style={[styles.closedNotice, { color: colors.status.error }]}>
+            신청 가능 시간을 확인하지 못했어요. 아래로 당겨서 새로고침해 주세요.
           </Text>
         ) : null}
 
