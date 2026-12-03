@@ -44,7 +44,8 @@ function bridge(location) {
       useBridgeUi: () => ({}),
     },
     'expo-location': { Accuracy: { High: 1 }, ...location },
-    'expo-image-picker': {}, 'expo-document-picker': {}, 'expo-file-system': {}, 'expo-sharing': {},
+    'expo-image-picker': {}, 'expo-document-picker': {}, 'expo-file-system/legacy': {}, 'expo-sharing': {},
+    '@shared/hooks': { triggerHaptic: async () => true },
     './screens/NfcRead': { useNfcRead: () => ({}) },
   });
   const firstWebView = useAppBridge().webViewProps;

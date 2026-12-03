@@ -69,6 +69,8 @@ export const AppInInfoPage = () => {
               appUrl: params.appUrl,
               name: params.name,
               aidAppId: params.appId,
+              iconUrl: params.iconUrl,
+              darkIconUrl: params.darkIconUrl,
             });
           }}>서비스 시작하기</FilledButton>
         </View>

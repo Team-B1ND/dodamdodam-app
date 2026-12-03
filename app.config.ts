@@ -9,6 +9,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   scheme: "dodamdodam",
   version,
   icon: "./assets/icon.png",
+  orientation: "portrait",
   userInterfaceStyle: "automatic",
   plugins: [
     "@react-native-firebase/app",

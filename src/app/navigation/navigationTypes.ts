@@ -34,6 +34,8 @@ export type RootStackParamList = {
   NightStudyApply: {
     tab?: "personal" | "project";
   };
+  WeekendStudy: undefined;
+  WeekendStudyApply: undefined;
   TeamList: undefined;
   TeamDetail: {
     teamId: string;
