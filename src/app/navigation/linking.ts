@@ -2,8 +2,8 @@ import type { LinkingOptions, NavigationState } from "@react-navigation/native";
 import * as Linking from "expo-linking";
 import { validateSession } from "@features/auth/session";
 import { LANDING_ROUTE } from "@shared/config";
-import { deepLinkConfig, deepLinkPrefixes } from "./deepLinkConfig";
-import { getDeepLinkStateFromPath, getWarmDeepLinkAction, resolveDeepLink } from "./deepLinkResolver";
+import { aidLauncherReturnUrl, deepLinkConfig, deepLinkPrefixes } from "./deepLinkConfig";
+import { getDeepLinkStateFromPath, getWarmDeepLinkAction, isAidRoute, resolveDeepLink } from "./deepLinkResolver";
 import type { RootStackParamList } from "./navigationTypes";
 import { pendingDeepLink } from "./pendingDeepLink";
 
@@ -48,6 +48,9 @@ export const createLinking = ({
         pendingDeepLink.save(url);
         return;
       }
+
+      // 런처 아이콘 재진입은 미니앱이 떠 있을 때만 AID 목록으로 돌리고, 그 외에는 보던 화면을 유지한다.
+      if (url === aidLauncherReturnUrl && !isAidRoute(rootState.routes[rootState.index])) return;
 
       const authenticated = await validateSession();
       if (!active || request !== latestRequest) return;

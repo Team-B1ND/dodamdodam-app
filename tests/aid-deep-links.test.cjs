@@ -299,6 +299,43 @@ test("authenticated warm entry emits the recognized link", async () => {
   assert.equal(fixture.removed, 1);
 });
 
+test("launcher re-entry returns to the AID list only while a mini app is still on screen", async () => {
+  const returnUrl = config.aidLauncherReturnUrl;
+  assert.equal(returnUrl, "dodamdodam://aid?source=launcher");
+  assert.equal(resolveDeepLink(returnUrl).routes[0].state.routes[0].name, "Aid");
+
+  for (const current of [
+    { name: "AppWebView", params: { aidAppId: "First" } },
+    { name: "AppIn", params: { appId: "First" } },
+    { name: "AidEntry", params: { appId: "First" } },
+  ]) {
+    const fixture = createLinkingFixture({ getRootState: () => ({ index: 1, routes: [{ name: "Main" }, current] }) });
+    const emitted = [];
+    fixture.linking.subscribe(url => emitted.push(url));
+    await fixture.deliver(returnUrl);
+    assert.deepEqual(emitted, [returnUrl], current.name);
+  }
+
+  for (const routes of [
+    [{ name: "Main" }],
+    [{ name: "Main" }, { name: "Meal" }],
+    [{ name: "Main" }, { name: "AppWebView", params: { appUrl: "https://example.com", name: "Web" } }],
+  ]) {
+    const fixture = createLinkingFixture({ getRootState: () => ({ index: routes.length - 1, routes }) });
+    const emitted = [];
+    fixture.linking.subscribe(url => emitted.push(url));
+    await fixture.deliver(returnUrl);
+    assert.deepEqual(emitted, [], routes.at(-1).name);
+    assert.equal(fixture.validationRequests, 0);
+  }
+
+  const fixture = createLinkingFixture({ getRootState: () => ({ index: 1, routes: [{ name: "Main" }, { name: "Meal" }] }) });
+  const emitted = [];
+  fixture.linking.subscribe(url => emitted.push(url));
+  await fixture.deliver("dodamdodam://aid");
+  assert.deepEqual(emitted, ["dodamdodam://aid"]);
+});
+
 test("unauthenticated warm entry preserves the target and requests login", async () => {
   const fixture = createLinkingFixture({ validate: async () => false });
   const emitted = [];

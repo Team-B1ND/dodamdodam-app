@@ -1,4 +1,4 @@
-import { CommonActions, StackActions, getStateFromPath, type NavigationState } from "@react-navigation/native";
+import { CommonActions, StackActions, getStateFromPath, type NavigationState, type Route } from "@react-navigation/native";
 import { aidServicePath, aidTabPath, deepLinkConfig, deepLinkPrefixes } from "./deepLinkConfig";
 import type { MainTabParamList, RootStackParamList } from "./navigationTypes";
 
@@ -14,6 +14,15 @@ const PARENT_TABS: Partial<Record<keyof RootStackParamList, keyof MainTabParamLi
   AidWidgetSettings: "Aid",
   InAppLaunch: "Aid",
 };
+
+type AnyRoute = Pick<Route<string>, "name" | "params">;
+
+// 미니앱 소개 또는 미니앱 웹뷰
+const isAidServiceRoute = (route?: AnyRoute) => route?.name === "AppIn" || (route?.name === "AppWebView" &&
+  Boolean((route.params as RootStackParamList["AppWebView"] | undefined)?.aidAppId));
+
+// 미니앱을 여는 중이거나 열려 있는 화면
+export const isAidRoute = (route?: AnyRoute) => route?.name === "AidEntry" || isAidServiceRoute(route);
 
 const withParentTab = (state: DeepLinkState): DeepLinkState => {
   if (state.routes.length !== 1) return state;
@@ -68,15 +77,12 @@ export function getWarmDeepLinkAction(state: DeepLinkState, rootState?: Navigati
   const route = state.routes[state.index ?? state.routes.length - 1];
   if (!route) return undefined;
   const current = rootState?.routes[rootState.index];
-  const isAidScreen = current?.name === "AppIn" || (current?.name === "AppWebView" &&
-    Boolean((current.params as RootStackParamList["AppWebView"] | undefined)?.aidAppId));
-  if (route.name === "AidEntry" && isAidScreen) {
+  if (route.name === "AidEntry" && isAidServiceRoute(current)) {
     return StackActions.replace(route.name, route.params);
   }
   const nested = route.state;
   const tab = nested?.routes[nested.index ?? nested.routes.length - 1];
-  if (route.name === "Main" && tab?.name === "Aid" &&
-      (isAidScreen || current?.name === "AidEntry")) {
+  if (route.name === "Main" && tab?.name === "Aid" && isAidRoute(current)) {
     return StackActions.popTo("Main", { screen: "Aid" });
   }
   // Main 위에 열린 화면이 있으면 별도 탭으로 열어 뒤로 갈 때 해당 화면을 보존한다.

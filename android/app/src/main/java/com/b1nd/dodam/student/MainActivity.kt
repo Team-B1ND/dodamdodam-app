@@ -27,7 +27,8 @@ class MainActivity : ReactActivity() {
       previous.host == "apps" && previous.pathSegments.isNotEmpty()
     // React Native may still be starting when Android restores this activity.
     setIntent(intent)
-    super.onNewIntent(if (returningFromAid) openDodam(this, "aid") else intent)
+    // JS moves to the AID list only while a mini app is still on screen (linking.ts).
+    super.onNewIntent(if (returningFromAid) openDodam(this, "aid?source=launcher") else intent)
   }
 
   /**
