@@ -10,7 +10,7 @@ export const getInAppRoute = async (app: InApp) => {
         appUrl: app.appUrl,
         name: app.name,
         aidAppId: app.appId,
-        iconUrl: app.iconUrl,
+        iconUrl: app.iconUrl ?? "",
         darkIconUrl: app.darkIconUrl,
       },
     } as const;
@@ -21,9 +21,9 @@ export const getInAppRoute = async (app: InApp) => {
     params: {
       appId: app.appId,
       name: app.name,
-      subTitle: app.subtitle,
+      subTitle: app.subtitle ?? "",
       description: app.description,
-      iconUrl: app.iconUrl,
+      iconUrl: app.iconUrl ?? "",
       darkIconUrl: app.darkIconUrl,
       appUrl: app.appUrl,
     },

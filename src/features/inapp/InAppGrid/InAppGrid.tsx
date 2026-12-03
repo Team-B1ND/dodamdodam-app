@@ -43,30 +43,33 @@ const InAppGridComponent = ({ onEndReachedRef, onLongPressApp }: InAppGridProps)
   return (
     <>
       <View style={styles.grid}>
-        {apps.map((app) => (
-          <Pressable
-            key={app.appId}
-            style={styles.cell}
-            accessibilityRole="button"
-            accessibilityActions={onLongPressApp && [{ name: "addToHomeScreen", label: addToHomeScreen }]}
-            onAccessibilityAction={onLongPressApp ? ({ nativeEvent }) => {
-              if (nativeEvent.actionName === "addToHomeScreen") onLongPressApp(app);
-            } : undefined}
-            onPress={() => handlePress(app)}
-            onLongPress={onLongPressApp ? () => onLongPressApp(app) : undefined}
-          >
-            <Image
-              source={{ uri: isDark && app.darkIconUrl ? app.darkIconUrl : app.iconUrl }}
-              style={styles.icon}
-            />
-            <Text
-              numberOfLines={2}
-              style={[typo("Caption2", "Medium"), styles.name, { color: colors.text.primary }]}
+        {apps.map((app) => {
+          const iconUri = isDark && app.darkIconUrl ? app.darkIconUrl : app.iconUrl;
+          return (
+            <Pressable
+              key={app.appId}
+              style={styles.cell}
+              accessibilityRole="button"
+              accessibilityActions={onLongPressApp && [{ name: "addToHomeScreen", label: addToHomeScreen }]}
+              onAccessibilityAction={onLongPressApp ? ({ nativeEvent }) => {
+                if (nativeEvent.actionName === "addToHomeScreen") onLongPressApp(app);
+              } : undefined}
+              onPress={() => handlePress(app)}
+              onLongPress={onLongPressApp ? () => onLongPressApp(app) : undefined}
             >
-              {app.name}
-            </Text>
-          </Pressable>
-        ))}
+              <Image
+                source={iconUri ? { uri: iconUri } : undefined}
+                style={styles.icon}
+              />
+              <Text
+                numberOfLines={2}
+                style={[typo("Caption2", "Medium"), styles.name, { color: colors.text.primary }]}
+              >
+                {app.name}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
       {loadingMore && <InAppGridSkeleton />}
     </>

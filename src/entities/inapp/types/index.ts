@@ -1,9 +1,9 @@
 export interface InApp {
   appId: string;
   name: string;
-  subtitle: string;
+  subtitle: string | null;
   description: string;
-  iconUrl: string;
+  iconUrl: string | null;
   darkIconUrl: string | null;
   appUrl: string;
 }

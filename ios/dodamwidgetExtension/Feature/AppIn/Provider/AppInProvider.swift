@@ -62,10 +62,11 @@ struct AppInProvider: TimelineProvider {
         group.addTask {
           async let icon = loadIcon(item.iconUrl)
           async let darkIcon = loadIcon(item.darkIconUrl)
+          let subtitle = item.subtitle?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
           let app = AppInApp(
             id: item.appId,
             name: item.name,
-            subtitle: item.subtitle,
+            subtitle: subtitle,
             icon: await icon,
             darkIcon: await darkIcon
           )
@@ -80,7 +81,9 @@ struct AppInProvider: TimelineProvider {
   }
 
   private func loadIcon(_ urlString: String?) async -> UIImage? {
-    guard let urlString, let url = URL(string: urlString),
+    guard let trimmed = urlString?.trimmingCharacters(in: .whitespacesAndNewlines),
+          !trimmed.isEmpty,
+          let url = URL(string: trimmed),
           let (data, _) = try? await URLSession.shared.data(from: url)
     else { return nil }
     // 위젯 익스텐션은 메모리 한도가 작으므로 원본 대신 표시 크기에 맞춘 썸네일만 들고 있는다.

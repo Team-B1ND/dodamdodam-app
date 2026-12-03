@@ -93,7 +93,7 @@ const AidShortcutSheet = forwardRef<AidShortcutSheetControls>(
       requesting.current = true;
       close();
       try {
-        const requested = await aidShortcut.requestPin(app.appId, app.name, app.iconUrl);
+        const requested = await aidShortcut.requestPin(app.appId, app.name, app.iconUrl ?? "");
         if (!requested) toast.warning("현재 홈 화면에서는 바로가기를 추가할 수 없어요.");
       } catch {
         toast.error("바로가기를 추가하지 못했어요. 잠시 후 다시 시도해 주세요.");

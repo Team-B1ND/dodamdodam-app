@@ -38,9 +38,39 @@ enum AppInLayout: String {
 struct AppInItem: Decodable {
   let appId: String
   let name: String
-  let subtitle: String
-  let iconUrl: String
+  let subtitle: String?
+  let iconUrl: String?
   let darkIconUrl: String?
+
+  private enum CodingKeys: String, CodingKey {
+    case appId
+    case name
+    case subtitle
+    case iconUrl
+    case darkIconUrl
+  }
+
+  init(from decoder: Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    let rawAppId = try container.decode(String.self, forKey: .appId)
+    let trimmedName = try container.decode(String.self, forKey: .name)
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !rawAppId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+          !trimmedName.isEmpty
+    else {
+      throw DecodingError.dataCorruptedError(
+        forKey: .appId,
+        in: container,
+        debugDescription: "appId and name must not be blank"
+      )
+    }
+
+    self.appId = rawAppId
+    self.name = trimmedName
+    self.subtitle = try? container.decodeIfPresent(String.self, forKey: .subtitle)
+    self.iconUrl = try? container.decodeIfPresent(String.self, forKey: .iconUrl)
+    self.darkIconUrl = try? container.decodeIfPresent(String.self, forKey: .darkIconUrl)
+  }
 }
 
 struct AppInApp: Identifiable {

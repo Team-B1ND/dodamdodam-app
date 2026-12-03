@@ -12,13 +12,23 @@ enum AppInStore {
   // RNInAppWidgetModule이 저장하는 키와 맞춘다.
   private static let appsKey = "widgetInApps"
 
+  /// 배열 요소 하나에 필수 값(appId, name)이 빠져 있어도 나머지 미니앱은 그대로 표시한다.
+  private struct LossyAppInItem: Decodable {
+    let value: AppInItem?
+
+    init(from decoder: Decoder) throws {
+      value = try? AppInItem(from: decoder)
+    }
+  }
+
   /// 저장된 값이 없거나 디코딩에 실패하면 nil, 정상적으로 빈 목록이 저장됐으면 []를 반환한다.
   static func loadApps() -> [AppInItem]? {
     guard let json = defaults?.string(forKey: appsKey),
-          let data = json.data(using: .utf8)
+          let data = json.data(using: .utf8),
+          let decoded = try? JSONDecoder().decode([LossyAppInItem].self, from: data)
     else { return nil }
 
-    return try? JSONDecoder().decode([AppInItem].self, from: data)
+    return decoded.compactMap(\.value)
   }
 
   static func pageCount(itemCount: Int, layout: AppInLayout) -> Int {

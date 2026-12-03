@@ -158,9 +158,11 @@ struct AppInListRow: View {
         Text(app.name)
           .font(.system(size: 14, weight: .bold))
           .foregroundStyle(WidgetColor.labelNormal)
-        Text(app.subtitle)
-          .font(.system(size: 12))
-          .foregroundStyle(WidgetColor.labelAssistive)
+        if !app.subtitle.isEmpty {
+          Text(app.subtitle)
+            .font(.system(size: 12))
+            .foregroundStyle(WidgetColor.labelAssistive)
+        }
       }
       .lineLimit(1)
       .frame(maxWidth: .infinity, alignment: .leading)
