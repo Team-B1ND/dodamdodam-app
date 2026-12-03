@@ -19,7 +19,7 @@ struct AppInHeader: View {
         .tracking(0.28)
         .foregroundStyle(.white)
         .padding(.horizontal, 10)
-        .padding(.vertical, 2)
+        .padding(.vertical, 4)
         .background(WidgetColor.primaryNormal, in: Capsule())
 
       Spacer(minLength: 0)
@@ -37,7 +37,6 @@ struct AppInHeader: View {
         }
       }
     }
-    .frame(height: 24)
   }
 }
 
@@ -53,6 +52,9 @@ struct AppInNavButton: View {
 
   let direction: Direction
   let layout: AppInLayout
+  @Environment(\.widgetRenderingMode) private var widgetRenderingMode
+
+  private var isFullColor: Bool { widgetRenderingMode == .fullColor }
 
   var body: some View {
     Button(intent: ChangeAppInPageIntent(layout: layout, offset: direction.offset)) {
@@ -60,7 +62,7 @@ struct AppInNavButton: View {
         .font(.system(size: 10, weight: .heavy))
         .foregroundStyle(WidgetColor.labelNeutral)
         .frame(width: 24, height: 24)
-        .background(WidgetColor.fillNeutral, in: Circle())
+        .background(isFullColor ? WidgetColor.backgroundNormal : Color.clear, in: Circle())
     }
     .buttonStyle(.plain)
   }
@@ -85,7 +87,7 @@ struct AppInPageIndicator: View {
       Text("\(page.index + 1) / \(page.count)")
         .font(.system(size: 11, weight: .medium))
         .monospacedDigit()
-        .foregroundStyle(WidgetColor.labelAssistive)
+        .foregroundStyle(WidgetColor.labelAlternative)
         .lineLimit(1)
         .fixedSize()
     }
@@ -122,24 +124,25 @@ struct AppInTile: View {
     case medium
     case large
 
-    var iconSize: CGFloat { self == .large ? 56 : 48 }
-    var cornerRadius: CGFloat { self == .large ? 14 : 12 }
+    var iconSize: CGFloat { self == .large ? 50 : 48 }
+    var cornerRadius: CGFloat { 12 }
     var fontSize: CGFloat { self == .large ? 13 : 11 }
+    /// 이름이 아이콘보다 조금 길어도 잘리지 않게 칸 너비를 아이콘보다 넓게 잡는다.
+    var tileWidth: CGFloat { self == .large ? iconSize + 12 : iconSize + 8 }
   }
 
   let app: AppInApp
   let size: Size
 
   var body: some View {
-    VStack(spacing: 6) {
+    VStack(spacing: 4) {
       AppInIcon(app: app, size: size.iconSize, cornerRadius: size.cornerRadius)
       Text(app.name)
         .font(.system(size: size.fontSize, weight: .medium))
         .foregroundStyle(WidgetColor.labelNormal)
         .lineLimit(1)
     }
-    // 이름이 아이콘보다 조금 길어도 잘리지 않게 칸 너비를 아이콘보다 넓게 잡는다.
-    .frame(width: size.iconSize + 12)
+    .frame(width: size.tileWidth)
   }
 }
 
@@ -212,7 +215,7 @@ private struct AppInUnavailableIcon: View {
 
   var body: some View {
     RoundedRectangle(cornerRadius: size / 4, style: .continuous)
-      .fill(WidgetColor.fillNeutral)
+      .fill(WidgetColor.fillAlternative)
       .frame(width: size, height: size)
       .overlay(alignment: .bottomTrailing) {
         Image(systemName: "exclamationmark.circle.fill")
@@ -221,7 +224,7 @@ private struct AppInUnavailableIcon: View {
           .foregroundStyle(.white, WidgetColor.statusWarning)
           .frame(width: 14.4, height: 14.4)
           // 배지 둘레를 위젯 배경색으로 감싸 아이콘과 떼어 보이게 한다.
-          .background(WidgetColor.backgroundNormal, in: Circle())
+          .background(WidgetColor.backgroundNeutral, in: Circle())
           .offset(x: 2.4, y: 2.4)
       }
   }

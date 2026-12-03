@@ -3,7 +3,7 @@ import { StyleSheet, View, useWindowDimensions } from "react-native";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { GestureDetector } from "react-native-gesture-handler";
 import Animated from "react-native-reanimated";
-import { SquircleView } from "react-native-figma-squircle";
+import { SquircleView } from "@shared/ui/squircle";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@shared/theme";
 import { UNFOLDED_MIN_SIDE, VERTICAL_COLUMN_WIDTH } from "@shared/config";

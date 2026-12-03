@@ -1,6 +1,6 @@
-import { useEffect } from "react";
+import { useCallback } from "react";
 import { ActivityIndicator, View } from "react-native";
-import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
+import { useFocusEffect, useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import { useTheme } from "@shared/theme";
 import { toast } from "@shared/ui";
 import { findActiveInApp, getInAppRoute } from "@features/inapp";
@@ -14,7 +14,7 @@ export const InAppLaunchPage = () => {
   const navigation = useNavigation<any>();
   const { params } = useRoute<InAppLaunchRouteProp>();
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     let active = true;
 
     (async () => {
@@ -34,7 +34,7 @@ export const InAppLaunchPage = () => {
     return () => {
       active = false;
     };
-  }, [navigation, params.appId]);
+  }, [navigation, params.appId]));
 
   return (
     <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.background.default }}>

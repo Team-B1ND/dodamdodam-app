@@ -13,8 +13,13 @@ export type RootStackParamList = {
   Login: undefined;
   LoginForm: undefined;
   Main: NavigatorScreenParams<MainTabParamList>;
+  LinkedTabs: NavigatorScreenParams<MainTabParamList>;
   Meal: undefined;
   AppIn: undefined;
+  AidWidgetSettings: undefined;
+  AidEntry: {
+    appId: string;
+  };
   Settings: undefined;
   EditProfile: undefined;
   Notification: undefined;
@@ -40,6 +45,7 @@ export type RootStackParamList = {
   AppWebView: {
     appUrl: string;
     name: string;
+    aidAppId?: string;
   };
   InAppLaunch: {
     appId: string;

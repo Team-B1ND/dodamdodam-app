@@ -49,10 +49,10 @@ export const AppWebView = () => {
 				// iOS 16.4+는 이 값이 켜져야 Safari 웹 검사기에 WebView가 잡힌다.
 				webviewDebuggingEnabled={__DEV__}
 				onError={({ nativeEvent }) =>
-					console.error("[AppWebView] 로드 실패", nativeEvent.code, nativeEvent.description, nativeEvent.url)
+					console.error("[AppWebView] 로드 실패", nativeEvent.code)
 				}
 				onHttpError={({ nativeEvent }) =>
-					console.error("[AppWebView] HTTP 오류", nativeEvent.statusCode, nativeEvent.url)
+					console.error("[AppWebView] HTTP 오류", nativeEvent.statusCode)
 				}
 				renderError={() => (
 					<View style={{ flex: 1, justifyContent: "center", paddingHorizontal: 24 }}>

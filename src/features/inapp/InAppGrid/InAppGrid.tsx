@@ -5,6 +5,7 @@ import { useTheme } from "@shared/theme";
 import { typo } from "@shared/tokens";
 import { EmptyState } from "@shared/ui";
 import { Globe } from "@shared/icons/illustration";
+import { addToHomeScreen } from "../AidShortcutSheet";
 import { getInAppRoute } from "../inAppLauncher";
 import { useInAppsSuspense } from "../useInApps";
 import { InAppGridSkeleton } from "./InAppGridSkeleton";
@@ -13,9 +14,11 @@ import type { InApp } from "@entities/inapp/types";
 
 interface InAppGridProps {
   onEndReachedRef?: React.RefObject<(() => void) | null>;
+  /** 넘기면 아이콘을 길게 눌렀을 때 호출한다. 바로가기를 지원하지 않으면 넘기지 않는다. */
+  onLongPressApp?: (app: InApp) => void;
 }
 
-const InAppGridComponent = ({ onEndReachedRef }: InAppGridProps) => {
+const InAppGridComponent = ({ onEndReachedRef, onLongPressApp }: InAppGridProps) => {
   const { apps, loadingMore, fetchMore } = useInAppsSuspense();
   const { colors } = useTheme();
   const colorScheme = useColorScheme();
@@ -41,7 +44,17 @@ const InAppGridComponent = ({ onEndReachedRef }: InAppGridProps) => {
     <>
       <View style={styles.grid}>
         {apps.map((app) => (
-          <Pressable key={app.appId} style={styles.cell} onPress={() => handlePress(app)}>
+          <Pressable
+            key={app.appId}
+            style={styles.cell}
+            accessibilityRole="button"
+            accessibilityActions={onLongPressApp && [{ name: "addToHomeScreen", label: addToHomeScreen }]}
+            onAccessibilityAction={onLongPressApp ? ({ nativeEvent }) => {
+              if (nativeEvent.actionName === "addToHomeScreen") onLongPressApp(app);
+            } : undefined}
+            onPress={() => handlePress(app)}
+            onLongPress={onLongPressApp ? () => onLongPressApp(app) : undefined}
+          >
             <Image
               source={{ uri: isDark && app.darkIconUrl ? app.darkIconUrl : app.iconUrl }}
               style={styles.icon}

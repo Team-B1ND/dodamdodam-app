@@ -13,6 +13,11 @@ export interface InAppPageResponse {
   hasNext: boolean;
 }
 
+export interface WidgetSelection {
+  appIds: string[];
+  includeNewApps: boolean;
+}
+
 export interface InAppDetail {
   appId: string;
   teamId: string;

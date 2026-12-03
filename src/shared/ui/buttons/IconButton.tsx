@@ -19,6 +19,7 @@ interface IconButtonProps {
   haptic?: HapticType | false;
   onPress?: () => void;
   disabled?: boolean;
+  accessibilityLabel?: string;
   customStyle?: ViewStyle;
 }
 
@@ -29,6 +30,7 @@ export const IconButton = ({
   haptic = "light",
   onPress,
   disabled = false,
+  accessibilityLabel = "icon button",
   customStyle = {},
 }: IconButtonProps) => {
   const { colors } = useTheme();
@@ -70,7 +72,7 @@ export const IconButton = ({
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
       disabled={disabled}
-      accessibilityLabel="icon button"
+      accessibilityLabel={accessibilityLabel}
     >
       <Animated.View
         style={[
