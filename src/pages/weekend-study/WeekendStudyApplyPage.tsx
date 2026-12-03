@@ -8,7 +8,6 @@ import {
   ProjectApplyForm,
   ProjectRoomStep,
   getUpcomingSunday,
-  type ProjectApplyResult,
   type RoomSelection,
 } from "@features/weekend-study";
 import { useTheme } from "@shared/theme";
@@ -68,20 +67,7 @@ export const WeekendStudyApplyPage = () => {
     [navigation],
   );
 
-  const handleProjectSuccess = useCallback(
-    (result: ProjectApplyResult) => {
-      navigation.replace("WeekendStudyApplyDone", {
-        date: result.date,
-        periods: result.periods,
-        project: {
-          name: result.projectName,
-          roomName: result.roomName,
-          memberCount: result.memberCount,
-        },
-      });
-    },
-    [navigation],
-  );
+  const handleProjectSuccess = useCallback(() => navigation.goBack(), [navigation]);
 
   return (
     <SafeAreaView

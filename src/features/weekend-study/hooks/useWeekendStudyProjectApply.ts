@@ -27,6 +27,7 @@ export const useWeekendStudyProjectApply = () => {
       void queryClient.invalidateQueries({
         queryKey: weekendStudyQueryKeys.roomStatus(request.date),
       });
+      toast.success("실 대여 신청이 완료되었어요.", { position: "top" });
     },
     onError: (error, request) => {
       const code = axios.isAxiosError(error) ? error.response?.data?.code : undefined;

@@ -78,36 +78,6 @@ const nextSelection = (
   };
 };
 
-const Legend = () => {
-  const { colors } = useTheme();
-  const items = [
-    { label: "예약 가능", style: { backgroundColor: colors.fill.secondary } },
-    { label: "예약됨 (다른 팀)", style: { backgroundColor: colors.fill.secondary, opacity: 0.5 } },
-    {
-      label: "신청함 (내 다른 신청)",
-      style: {
-        backgroundColor: colors.fill.secondary,
-        opacity: 0.5,
-        borderWidth: 1,
-        borderColor: colors.border.strong,
-      },
-    },
-    { label: "사용 제한", style: { borderWidth: 1, borderColor: colors.text.primary } },
-    { label: "내가 선택한 시간", style: { backgroundColor: colors.brand.primary } },
-  ];
-
-  return (
-    <View style={styles.legend}>
-      {items.map((item) => (
-        <View key={item.label} style={styles.legendItem}>
-          <View style={[styles.legendSwatch, item.style]} />
-          <Text style={[styles.legendLabel, { color: colors.text.tertiary }]}>{item.label}</Text>
-        </View>
-      ))}
-    </View>
-  );
-};
-
 interface CellProps {
   period: WeekendStudyRoomPeriod | undefined;
   applied: boolean;
@@ -255,8 +225,6 @@ const Board = ({ rooms, appliedHours, selection, disabled, onChange }: BoardProp
           </View>
         ))}
       </View>
-
-      <Legend />
     </View>
   );
 };
@@ -421,10 +389,6 @@ const styles = StyleSheet.create({
   cellText: { ...typo("Caption1", "Medium") },
   cellMuted: { ...typo("Caption2", "Regular") },
   cellReason: { ...typo("Caption2", "Regular"), fontSize: 10 },
-  legend: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  legendItem: { flexDirection: "row", alignItems: "center", gap: 4 },
-  legendSwatch: { width: 10, height: 10, borderRadius: 3 },
-  legendLabel: { ...typo("Caption2", "Regular") },
   summary: {
     flexDirection: "row",
     alignItems: "center",

@@ -25,45 +25,18 @@ import {
   type StudentMember,
 } from "@features/night-study";
 import { useWeekendStudyProjectApply } from "../hooks/useWeekendStudyProjectApply";
-import { formatDate } from "../lib/date";
-import {
-  PROJECT_DESCRIPTION_MAX,
-  PROJECT_DESCRIPTION_MIN,
-  PROJECT_NAME_MAX,
-  formatPeriodsWithHours,
-  isValidProjectDescription,
-  isValidProjectName,
-} from "../lib/project";
+import { isValidProjectDescription, isValidProjectName } from "../lib/project";
 import type { RoomSelection } from "./ProjectRoomStep";
-
-export interface ProjectApplyResult {
-  date: string;
-  periods: number[];
-  projectName: string;
-  roomName: string;
-  memberCount: number;
-}
 
 interface ProjectApplyFormProps {
   date: string;
   selection: RoomSelection;
-  onSuccess: (result: ProjectApplyResult) => void;
+  onSuccess: () => void;
 }
 
 const fetchMe = async (): Promise<User> => {
   const { data } = await userApi.getMe();
   return data.data;
-};
-
-const InfoRow = ({ label, value }: { label: string; value: string }) => {
-  const { colors } = useTheme();
-
-  return (
-    <View style={styles.infoRow}>
-      <Text style={[styles.infoLabel, { color: colors.text.primary }]}>{label}</Text>
-      <Text style={[styles.infoValue, { color: colors.text.primary }]}>{value}</Text>
-    </View>
-  );
 };
 
 export const ProjectApplyForm = ({ date, selection, onSuccess }: ProjectApplyFormProps) => {
@@ -111,15 +84,7 @@ export const ProjectApplyForm = ({ date, selection, onSuccess }: ProjectApplyFor
       roomId: selection.roomId,
     });
 
-    if (succeeded) {
-      onSuccess({
-        date,
-        periods: selection.periods,
-        projectName: name.trim(),
-        roomName: selection.roomName,
-        memberCount: others.length + 1,
-      });
-    }
+    if (succeeded) onSuccess();
   }, [apply, canSubmit, date, description, me, name, onSuccess, others, selection]);
 
   const individualMembers = project.members.filter(
@@ -154,27 +119,17 @@ export const ProjectApplyForm = ({ date, selection, onSuccess }: ProjectApplyFor
           </View>
         ) : null}
 
-        <View style={styles.info}>
-          <InfoRow label="실" value={selection.roomName} />
-          <InfoRow label="날짜" value={formatDate(date)} />
-          <InfoRow label="시간" value={formatPeriodsWithHours(selection.periods)} />
-        </View>
-
-        <Text style={[styles.sectionTitle, { color: colors.text.primary }]}>실 대여 정보</Text>
-
         <TextField
           label="프로젝트명"
           value={name}
           onChangeText={setName}
           isError={nameInvalid}
-          supportingText={`${PROJECT_NAME_MAX}자 이내로 작성해주세요.`}
         />
         <TextField
           label="프로젝트 개요"
           value={description}
           onChangeText={setDescription}
           isError={descriptionInvalid}
-          supportingText={`${PROJECT_DESCRIPTION_MIN}~${PROJECT_DESCRIPTION_MAX}자 이내로 작성해주세요.`}
         />
 
         <Text style={[styles.sectionTitle, { color: colors.text.primary }]}>
@@ -307,12 +262,8 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   scroll: { flex: 1 },
   scrollContent: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24, gap: 12 },
-  info: { gap: 12 },
   loadError: { gap: 12 },
   errorText: { ...typo("Caption1", "Medium") },
-  infoRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  infoLabel: { ...typo("Body1", "Regular") },
-  infoValue: { ...typo("Body1", "Medium") },
   sectionTitle: { ...typo("Body1", "SemiBold"), marginTop: 8 },
   actionRow: { flexDirection: "row", gap: 20 },
   action: { flex: 1 },
