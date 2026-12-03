@@ -8,9 +8,6 @@ import type {
 export const DEADLINE_CLOSED_MESSAGE =
   "신청이 마감되었습니다. 변경은 관리자에게 문의하세요.";
 
-const DEFAULT_DEADLINE_DAY_LABEL = "당일";
-const DEFAULT_DEADLINE_TIME = "17:00";
-
 const DAY_OF_WEEK_VALUE: Record<DayOfWeek, number> = {
   MONDAY: 1,
   TUESDAY: 2,
@@ -19,16 +16,6 @@ const DAY_OF_WEEK_VALUE: Record<DayOfWeek, number> = {
   FRIDAY: 5,
   SATURDAY: 6,
   SUNDAY: 7,
-};
-
-const DAY_OF_WEEK_LABEL: Record<DayOfWeek, string> = {
-  MONDAY: "월요일",
-  TUESDAY: "화요일",
-  WEDNESDAY: "수요일",
-  THURSDAY: "목요일",
-  FRIDAY: "금요일",
-  SATURDAY: "토요일",
-  SUNDAY: "당일",
 };
 
 export interface NormalizedDeadlineTime {
@@ -147,22 +134,4 @@ export const getMsUntilNextDeadlineTransition = (
   };
 
   return Math.min(msUntil(startMs), msUntil(endMs)) + 50;
-};
-
-/** "17:00:00" 또는 { hour: 17, minute: 0 } → "17:00" */
-export const formatDeadlineTime = (time: WeekendStudyTime): string => {
-  const { hour, minute } = normalizeDeadlineTime(time);
-  return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
-};
-
-export const formatDeadlineNotice = (
-  deadline?: WeekendStudyDeadline | null,
-): string => {
-  const dayLabel = deadline
-    ? (DAY_OF_WEEK_LABEL[deadline.endDayOfWeek] ?? DEFAULT_DEADLINE_DAY_LABEL)
-    : DEFAULT_DEADLINE_DAY_LABEL;
-  const time = deadline
-    ? formatDeadlineTime(deadline.endTime)
-    : DEFAULT_DEADLINE_TIME;
-  return `주의: 신청은 ${dayLabel} ${time}에 마감됩니다.\n${time} 이후 변경은 관리자에게 문의하세요.`;
 };

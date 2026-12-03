@@ -2,8 +2,6 @@ export { formatPeriods, formatPeriodSlot } from "./lib/period";
 export { formatDate, getUpcomingSunday, toYmd } from "./lib/date";
 export {
   DEADLINE_CLOSED_MESSAGE,
-  formatDeadlineNotice,
-  formatDeadlineTime,
   getMsUntilNextDeadlineTransition,
   isWithinDeadline,
   normalizeDeadlineTime,
@@ -37,4 +35,8 @@ export {
   PersonalPeriodPicker,
   type PersonalPeriodPickerProps,
 } from "./form/PersonalPeriodPicker";
+export { useWeekendStudyProjectApply } from "./hooks/useWeekendStudyProjectApply";
+export { useWeekendStudyRoomStatus } from "./hooks/useWeekendStudyRoomStatus";
+export { ProjectRoomStep, type RoomSelection } from "./form/ProjectRoomStep";
+export { ProjectApplyForm } from "./form/ProjectApplyForm";
 export { WeekendStudyList } from "./list/WeekendStudyList";

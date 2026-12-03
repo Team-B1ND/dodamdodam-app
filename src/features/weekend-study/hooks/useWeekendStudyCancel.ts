@@ -27,6 +27,9 @@ export const useWeekendStudyCancel = () => {
         queryClient.invalidateQueries({
           queryKey: weekendStudyQueryKeys.myProject,
         }),
+        queryClient.invalidateQueries({
+          queryKey: weekendStudyQueryKeys.rooms,
+        }),
       ]);
       toast.success("주말 자습 신청을 취소했어요.", { position: "top" });
     },

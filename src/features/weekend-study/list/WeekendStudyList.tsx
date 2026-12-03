@@ -1,15 +1,18 @@
-import React, { useCallback } from "react";
-import { View, StyleSheet } from "react-native";
+import React, { useCallback, useRef } from "react";
+import { View, Text, StyleSheet } from "react-native";
 import { useTheme } from "@shared/theme";
-import { shapes } from "@shared/tokens";
-import { EmptyState, FilledButton, useOverlay } from "@shared/ui";
+import { shapes, typo } from "@shared/tokens";
+import { EmptyState, FilledButton } from "@shared/ui";
 import { FullMoonFace } from "@shared/icons/illustration";
 import { WeekendStudyCard } from "../card/WeekendStudyCard";
 import { WeekendStudyCardSkeleton } from "../card/WeekendStudyCardSkeleton";
-import { useWeekendStudyMyPersonal } from "../hooks/useWeekendStudyList";
+import {
+  useWeekendStudyMyPersonal,
+  useWeekendStudyMyProject,
+} from "../hooks/useWeekendStudyList";
 import { formatDate, toKst, toYmd } from "../lib/date";
 import { formatPeriods } from "../lib/period";
-import { WeekendStudyCancelDialog } from "./WeekendStudyCancelDialog";
+import { useWeekendStudyCancel } from "../hooks/useWeekendStudyCancel";
 
 interface WeekendStudyListProps {
   isOpen: boolean;
@@ -45,39 +48,38 @@ const WeekendStudyListComponent = ({
   onRetry,
 }: WeekendStudyListProps) => {
   const { colors } = useTheme();
-  const overlay = useOverlay();
-  const {
-    data,
-    isPending,
-    isError,
-    isFetching,
-    refetch,
-  } = useWeekendStudyMyPersonal();
+  const { mutate: cancelWeekendStudy } = useWeekendStudyCancel();
+  const deletingRef = useRef(false);
+  const personal = useWeekendStudyMyPersonal();
+  const project = useWeekendStudyMyProject();
+  const isError = personal.isError || project.isError;
+  const isFetching = personal.isFetching || project.isFetching;
+  const { refetch: refetchPersonal } = personal;
+  const { refetch: refetchProject } = project;
 
   const handleRetry = useCallback(() => {
-    void refetch();
+    void refetchPersonal();
+    void refetchProject();
     onRetry?.();
-  }, [onRetry, refetch]);
+  }, [onRetry, refetchPersonal, refetchProject]);
 
-  const handleOpenCancelDialog = useCallback(
+  const handleDelete = useCallback(
     (id: string) => {
-      overlay.open(({ isOpen: dialogOpen, close, exit, setDimClickHandler }) => (
-        <WeekendStudyCancelDialog
-          id={id}
-          isOpen={dialogOpen}
-          close={close}
-          exit={exit}
-          setDimClickHandler={setDimClickHandler}
-        />
-      ));
+      if (deletingRef.current) return;
+      deletingRef.current = true;
+      cancelWeekendStudy(id, {
+        onSettled: () => {
+          deletingRef.current = false;
+        },
+      });
     },
-    [overlay],
+    [cancelWeekendStudy],
   );
 
-  const hasData = data !== undefined;
+  const hasData = personal.data !== undefined && project.data !== undefined;
 
   // 캐시된 목록이 있으면 재조회가 실패해도 목록을 유지한다.
-  if (!hasData && (isPending || isFetching)) {
+  if (!hasData && (personal.isPending || project.isPending || isFetching)) {
     return <WeekendStudyCardSkeleton />;
   }
 
@@ -87,7 +89,11 @@ const WeekendStudyListComponent = ({
 
   const today = toYmd(toKst(new Date()));
 
-  const items = data ?? [];
+  const items = [
+    ...(personal.data ?? []).map((item) => ({ kind: "personal" as const, item })),
+    ...(project.data ?? []).map((item) => ({ kind: "project" as const, item })),
+  ].sort((a, b) => a.item.date.localeCompare(b.item.date));
+  const hasParticipantCard = (project.data ?? []).some((item) => !item.isLeader);
 
   if (items.length === 0) {
     return (
@@ -113,21 +119,44 @@ const WeekendStudyListComponent = ({
 
   return (
     <View style={styles.list}>
-      {items.map((item) => (
-        <WeekendStudyCard
-          key={item.id}
-          title="개별 자습"
-          rows={[
-            { label: "날짜", value: formatDate(item.date) },
-            { label: "시간", value: formatPeriods(item.periods) },
-          ]}
-          onDelete={
-            isOpen && item.date >= today
-              ? () => handleOpenCancelDialog(item.id)
-              : undefined
-          }
-        />
-      ))}
+      {items.map((entry) =>
+        entry.kind === "personal" ? (
+          <WeekendStudyCard
+            key={entry.item.id}
+            title="개별 자습"
+            rows={[
+              { label: "날짜", value: formatDate(entry.item.date) },
+              { label: "시간", value: formatPeriods(entry.item.periods) },
+            ]}
+            onDelete={
+              isOpen && entry.item.date >= today
+                ? () => handleDelete(entry.item.id)
+                : undefined
+            }
+          />
+        ) : (
+          <WeekendStudyCard
+            key={entry.item.id}
+            title={entry.item.name}
+            subtitle={`실 대여 · ${entry.item.isLeader ? "대표" : "참여"}`}
+            rows={[
+              { label: "날짜", value: formatDate(entry.item.date) },
+              { label: "희망 실", value: entry.item.room?.name ?? "-" },
+              { label: "시간", value: formatPeriods(entry.item.periods) },
+            ]}
+            onDelete={
+              isOpen && entry.item.isLeader && entry.item.date >= today
+                ? () => handleDelete(entry.item.id)
+                : undefined
+            }
+          />
+        ),
+      )}
+      {hasParticipantCard ? (
+        <Text style={[styles.note, { color: colors.text.placeholder }]}>
+          실 대여 취소는 대표자만 할 수 있어요.
+        </Text>
+      ) : null}
     </View>
   );
 };
@@ -144,5 +173,8 @@ const styles = StyleSheet.create({
   },
   list: {
     gap: 12,
+  },
+  note: {
+    ...typo("Caption1", "Medium"),
   },
 });
