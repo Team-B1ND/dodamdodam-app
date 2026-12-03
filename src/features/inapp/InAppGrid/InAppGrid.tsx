@@ -130,12 +130,14 @@ const InAppGridComponent = ({ onEndReachedRef }: InAppGridProps) => {
               <Text accessibilityRole="header" style={[typo("Heading2", "Bold"), { color: colors.text.primary }]}>
                 {app.name}
               </Text>
-              <FilledButton size="large" display="fill" onPress={() => requestShortcut(app)}>
-                {addToHomeScreen}
-              </FilledButton>
-              <TextButton size="large" display="fill" onPress={() => shortcutSheet.current?.dismiss()}>
-                취소
-              </TextButton>
+              <View style={styles.shortcutActions}>
+                <TextButton size="large" buttonCustomStyle={styles.shortcutAction} onPress={() => shortcutSheet.current?.dismiss()}>
+                  취소
+                </TextButton>
+                <FilledButton size="large" buttonCustomStyle={styles.shortcutAction} onPress={() => requestShortcut(app)}>
+                  {addToHomeScreen}
+                </FilledButton>
+              </View>
             </BottomSheetView>
           ) : null}
         </BottomSheetModal>

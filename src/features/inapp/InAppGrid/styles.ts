@@ -28,4 +28,12 @@ export const styles = StyleSheet.create({
     paddingTop: 12,
     gap: 12,
   },
+  shortcutActions: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  shortcutAction: {
+    flex: 1,
+    paddingHorizontal: 8,
+  },
 });
