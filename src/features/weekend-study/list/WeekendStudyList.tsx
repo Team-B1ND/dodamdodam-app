@@ -7,7 +7,7 @@ import { FullMoonFace } from "@shared/icons/illustration";
 import { WeekendStudyCard } from "../card/WeekendStudyCard";
 import { WeekendStudyCardSkeleton } from "../card/WeekendStudyCardSkeleton";
 import { useWeekendStudyList } from "../hooks/useWeekendStudyList";
-import { formatDate } from "../lib/date";
+import { formatDate, toKst, toYmd } from "../lib/date";
 import { formatPeriods } from "../lib/period";
 import { WeekendStudyCancelDialog } from "./WeekendStudyCancelDialog";
 
@@ -58,6 +58,8 @@ const WeekendStudyListComponent = ({ isOpen, onApply }: WeekendStudyListProps) =
     [overlay],
   );
 
+  const today = toYmd(toKst(new Date()));
+
   if (items.length === 0) {
     return (
       <View style={[styles.stateCard, { backgroundColor: colors.background.surface }]}>
@@ -90,7 +92,11 @@ const WeekendStudyListComponent = ({ isOpen, onApply }: WeekendStudyListProps) =
             { label: "날짜", value: formatDate(item.date) },
             { label: "시간", value: formatPeriods(item.periods) },
           ]}
-          onDelete={isOpen ? () => handleOpenCancelDialog(item.id) : undefined}
+          onDelete={
+            isOpen && item.date >= today
+              ? () => handleOpenCancelDialog(item.id)
+              : undefined
+          }
         />
       ))}
     </View>

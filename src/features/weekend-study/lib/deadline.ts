@@ -1,3 +1,4 @@
+import { toKst } from "./date";
 import type {
   DayOfWeek,
   WeekendStudyDeadline,
@@ -88,13 +89,14 @@ export const isWithinDeadline = (
 ): boolean => {
   if (!deadline) return true;
 
-  const currentDayValue = getIsoDayOfWeek(now);
+  const kst = toKst(now);
+  const currentDayValue = getIsoDayOfWeek(kst);
   const startDayValue = DAY_OF_WEEK_VALUE[deadline.startDayOfWeek];
   const endDayValue = DAY_OF_WEEK_VALUE[deadline.endDayOfWeek];
   if (!startDayValue || !endDayValue) return true;
 
   const currentSeconds =
-    now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+    kst.getHours() * 3600 + kst.getMinutes() * 60 + kst.getSeconds();
   const startSeconds = parseTimeToSeconds(deadline.startTime);
   const endSeconds = parseTimeToSeconds(deadline.endTime);
 
@@ -128,10 +130,11 @@ export const getMsUntilNextDeadlineTransition = (
   const endDayValue = DAY_OF_WEEK_VALUE[deadline.endDayOfWeek];
   if (!startDayValue || !endDayValue) return WEEK_MS;
 
+  const kst = toKst(now);
   const currentMs =
-    (getIsoDayOfWeek(now) - 1) * DAY_MS +
-    (now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds()) * 1000 +
-    now.getMilliseconds();
+    (getIsoDayOfWeek(kst) - 1) * DAY_MS +
+    (kst.getHours() * 3600 + kst.getMinutes() * 60 + kst.getSeconds()) * 1000 +
+    kst.getMilliseconds();
 
   const startMs =
     (startDayValue - 1) * DAY_MS + parseTimeToSeconds(deadline.startTime) * 1000;

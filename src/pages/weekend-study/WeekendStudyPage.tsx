@@ -24,7 +24,7 @@ export const WeekendStudyPage = () => {
   const { colors } = useTheme();
   const navigation = useNavigation<any>();
   const queryClient = useQueryClient();
-  const { isOpen, isClosed } = useWeekendStudyDeadline();
+  const { isOpen, isClosed, isError } = useWeekendStudyDeadline();
   const [retryKey, setRetryKey] = useState(0);
   const [hasListError, setHasListError] = useState(false);
   const hasListErrorRef = useRef(false);
@@ -106,6 +106,12 @@ export const WeekendStudyPage = () => {
         {isClosed ? (
           <Text style={[styles.closedNotice, { color: colors.status.error }]}>
             {DEADLINE_CLOSED_MESSAGE}
+          </Text>
+        ) : null}
+
+        {isError ? (
+          <Text style={[styles.closedNotice, { color: colors.status.error }]}>
+            신청 가능 시간을 확인하지 못했어요. 아래로 당겨서 새로고침해 주세요.
           </Text>
         ) : null}
 
