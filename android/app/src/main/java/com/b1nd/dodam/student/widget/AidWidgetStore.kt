@@ -126,10 +126,11 @@ internal object AidWidgetStore {
       val appId = item.getString("appId")
       val name = item.getString("name").trim()
       require(appId.isNotBlank() && name.isNotBlank()) { "AID service identifier and name are required" }
-      apps[appId] = AidWidgetApp(appId, name, item.optString("subtitle"), item.iconUrl("iconUrl"), item.iconUrl("darkIconUrl"))
+      apps[appId] = AidWidgetApp(appId, name, item.text("subtitle").orEmpty(), item.text("iconUrl"), item.text("darkIconUrl"))
     }
     return apps.values.toList()
   }
 
-  private fun JSONObject.iconUrl(key: String) = (opt(key) as? String)?.takeIf { it.isNotBlank() }
+  // optString은 JSON null을 "null" 문자열로 돌려주므로 문자열 값만 읽는다.
+  private fun JSONObject.text(key: String) = (opt(key) as? String)?.takeIf { it.isNotBlank() }
 }
