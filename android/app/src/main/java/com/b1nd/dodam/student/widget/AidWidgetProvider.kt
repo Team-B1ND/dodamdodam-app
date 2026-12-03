@@ -3,10 +3,8 @@ package com.b1nd.dodam.student.widget
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Bitmap
-import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -58,8 +56,9 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
-import com.b1nd.dodam.student.MainActivity
 import com.b1nd.dodam.student.R
+import com.b1nd.dodam.student.openAidApp
+import com.b1nd.dodam.student.openDodam
 
 private val widgetBackground = WidgetColors.background
 private val emptyIconFill = ColorProvider(Color(0xFFE6E6E7), Color(0xFF383A3B))
@@ -136,12 +135,6 @@ internal class SelectAidWidgetPage : ActionCallback {
     AidWidget().update(context, glanceId)
   }
 }
-
-private fun openDodam(context: Context, path: String): Intent =
-  Intent(Intent.ACTION_VIEW, Uri.parse("dodamdodam://$path"), context, MainActivity::class.java)
-    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-
-private fun openApp(context: Context, app: AidWidgetApp) = openDodam(context, "apps/${Uri.encode(app.appId)}")
 
 @Composable
 private fun AidWidgetContent(
@@ -237,7 +230,7 @@ private fun Carousel(context: Context, apps: List<AidWidgetApp>, savedPage: Int,
       Row(modifier = GlanceModifier.defaultWeight(), verticalAlignment = Alignment.CenterVertically) {
         pages[page].forEach { app ->
           Column(
-            modifier = GlanceModifier.defaultWeight().clickable(actionStartActivity(openApp(context, app))),
+            modifier = GlanceModifier.defaultWeight().clickable(actionStartActivity(openAidApp(context, app.appId))),
             horizontalAlignment = Alignment.CenterHorizontally,
           ) {
             AppIcon(context, app, imageSize, if (wide) 12.dp else 14.dp)
@@ -286,7 +279,7 @@ private fun AppList(context: Context, apps: List<AidWidgetApp>, availableHeight:
     visibleApps.forEachIndexed { index, app ->
       if (index > 0) Spacer(GlanceModifier.height(listRowSpacing))
       Row(
-        modifier = GlanceModifier.fillMaxWidth().height(listRowHeight).clickable(actionStartActivity(openApp(context, app))),
+        modifier = GlanceModifier.fillMaxWidth().height(listRowHeight).clickable(actionStartActivity(openAidApp(context, app.appId))),
         verticalAlignment = Alignment.CenterVertically,
       ) {
         AppIcon(context, app, 40.dp, 10.dp)

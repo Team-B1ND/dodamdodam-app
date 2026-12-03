@@ -4,7 +4,7 @@ const { test } = require("node:test");
 const loadTypeScript = require("./helpers/load-typescript.cjs");
 
 const requireFromNavigation = createRequire(require.resolve("@react-navigation/native/package.json"));
-const { CommonActions, StackRouter, TabRouter, getStateFromPath } = requireFromNavigation("@react-navigation/core");
+const { CommonActions, StackActions, StackRouter, TabRouter, getStateFromPath } = requireFromNavigation("@react-navigation/core");
 
 function loadNavigation(platform, globals) {
   const config = loadTypeScript("src/app/navigation/deepLinkConfig.ts", {
@@ -12,7 +12,7 @@ function loadNavigation(platform, globals) {
     "react-native": { Platform: { OS: platform } },
   });
   const resolver = loadTypeScript("src/app/navigation/deepLinkResolver.ts", {
-    "@react-navigation/native": { CommonActions, getStateFromPath },
+    "@react-navigation/native": { CommonActions, StackActions, getStateFromPath },
     "./deepLinkConfig": config,
   }, globals);
   return { config, resolver };
@@ -36,7 +36,7 @@ function loadPendingNavigation(navigation = { config, resolver }) {
 function createLinkingFixture({
   initialUrl = null,
   validate = async () => true,
-  getRootState = () => undefined,
+  getRootState = () => ({ index: 0, routes: [{ name: "Main" }] }),
 } = {}) {
   let eventListener;
   let removed = 0;
@@ -58,6 +58,7 @@ function createLinkingFixture({
         return validate();
       },
     },
+    "@shared/config": { LANDING_ROUTE: "Landing" },
     "./deepLinkConfig": config,
     "./deepLinkResolver": resolver,
     "./pendingDeepLink": { pendingDeepLink },
@@ -155,6 +156,26 @@ test("unknown cold-start links do not become pending authentication destinations
   assert.equal(fixture.pendingDeepLink.peek(), null);
 });
 
+test("a shortcut delivered during startup stays pending for Landing and takes precedence over the initial link", async () => {
+  for (const rootState of [undefined, { index: 0, routes: [{ name: "Landing" }] }]) {
+    const fixture = createLinkingFixture({
+      initialUrl: "dodamdodam://apps/Older",
+      getRootState: () => rootState,
+    });
+    const emitted = [];
+    fixture.linking.subscribe(url => emitted.push(url));
+
+    await fixture.deliver("dodamdodam://apps/Shortcut");
+    assert.equal(await fixture.linking.getInitialURL(), null);
+    assert.deepEqual(emitted, []);
+    assert.equal(fixture.validationRequests, 0);
+    assert.equal(fixture.authenticationRequests, 0);
+    assert.deepEqual(stackDestination(fixture.resolvePendingNavigation(fixture.pendingDeepLink.consume()).state), {
+      name: "AidEntry", params: { appId: "Shortcut" },
+    });
+  }
+});
+
 test("warm AID links keep one Main route and back returns to the open form", () => {
   let rootState;
   const fixture = createLinkingFixture({ getRootState: () => rootState });
@@ -203,6 +224,29 @@ test("warm AID links keep one Main route and back returns to the open form", () 
   const linkedTabRouter = TabRouter({ initialRouteName: "Aid", backBehavior: "none" });
   const tabState = linkedTabRouter.getInitialState(tabOptions);
   assert.equal(linkedTabRouter.getStateForAction(tabState, CommonActions.goBack(), tabOptions), null);
+});
+
+test("an AID shortcut replaces an open mini-app or its intro, while preserving an unrelated WebView", () => {
+  const router = StackRouter({ initialRouteName: "Main" });
+  const options = { routeNames: ["Main", "AppIn", "AppWebView", "AidEntry"], routeParamList: {}, routeGetIdList: {} };
+  const home = router.getInitialState(options);
+  const link = resolveDeepLink("dodamdodam://apps/Second");
+  for (const action of [CommonActions.navigate("AppIn"), CommonActions.navigate("AppWebView", { aidAppId: "First" })]) {
+    const current = router.getStateForAction(home, action, options);
+    const opened = router.getStateForAction(current, resolver.getWarmDeepLinkAction(link, current), options);
+    assert.deepEqual(opened.routes.map(route => route.name), ["Main", "AidEntry"]);
+    assert.equal(opened.routes[1].params.appId, "Second");
+    assert.deepEqual(router.getStateForAction(opened, CommonActions.goBack(), options), home);
+  }
+  const web = router.getStateForAction(home, CommonActions.navigate("AppWebView"), options);
+  const opened = router.getStateForAction(web, resolver.getWarmDeepLinkAction(link, web), options);
+  assert.deepEqual(opened.routes.map(route => route.name), ["Main", "AppWebView", "AidEntry"]);
+
+  const shortcut = router.getStateForAction(home, CommonActions.navigate("AppWebView", { aidAppId: "First" }), options);
+  const returnToAid = resolver.getWarmDeepLinkAction(resolveDeepLink("dodamdodam://aid"), shortcut);
+  const list = router.getStateForAction(shortcut, returnToAid, options);
+  assert.deepEqual(list.routes.map(route => route.name), ["Main"]);
+  assert.deepEqual(list.routes[0].params, { screen: "Aid" });
 });
 
 test("opened notifications navigate on the current stack and initial notifications keep the parent tab", async () => {

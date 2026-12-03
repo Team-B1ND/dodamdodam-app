@@ -28,7 +28,7 @@ export const AidEntryPage = ({ route, navigation }: Props) => {
           setError("unavailable");
           return;
         }
-        navigation.replace("AppWebView", { appUrl: app.appUrl, name: app.name });
+        navigation.replace("AppWebView", { appUrl: app.appUrl, name: app.name, aidAppId: app.appId });
       })
       .catch(() => {
         if (active) setError("network");

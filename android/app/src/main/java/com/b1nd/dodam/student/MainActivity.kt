@@ -21,9 +21,13 @@ class MainActivity : ReactActivity() {
   }
 
   override fun onNewIntent(intent: Intent) {
+    val previous = getIntent()?.data
+    val returningFromAid = intent.action == Intent.ACTION_MAIN &&
+      intent.hasCategory(Intent.CATEGORY_LAUNCHER) && previous?.scheme == "dodamdodam" &&
+      previous.host == "apps" && previous.pathSegments.isNotEmpty()
     // React Native may still be starting when Android restores this activity.
     setIntent(intent)
-    super.onNewIntent(intent)
+    super.onNewIntent(if (returningFromAid) openDodam(this, "aid") else intent)
   }
 
   /**

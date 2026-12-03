@@ -45,6 +45,7 @@ export type RootStackParamList = {
   AppWebView: {
     appUrl: string;
     name: string;
+    aidAppId?: string;
   };
   InAppLaunch: {
     appId: string;
