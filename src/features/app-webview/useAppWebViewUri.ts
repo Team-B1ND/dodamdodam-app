@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useRoute, type RouteProp } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { tokenStorage } from "@entities/api/common/tokenStorage";
+import { buildAppWebViewUri } from "./buildAppWebViewUri";
 
 export interface AppWebViewParams {
   appUrl: string;
@@ -13,36 +14,47 @@ export interface AppWebViewParams {
 
 export type AppWebViewRouteProp = RouteProp<{ AppWebView: AppWebViewParams }, "AppWebView">;
 
+interface ResolvedUri {
+  params: AppWebViewParams;
+  appUrl: string;
+  top: number;
+  bottom: number;
+  uri: string;
+}
+
 export const useAppWebViewUri = () => {
   const { params } = useRoute<AppWebViewRouteProp>();
   const { top, bottom } = useSafeAreaInsets();
-  const [resolved, setResolved] = useState<{
-    params: AppWebViewParams;
-    appUrl: string;
-    uri: string;
-  } | null>(null);
+  const [resolved, setResolved] = useState<ResolvedUri | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
+    let active = true;
+    setResolved(null);
 
-    (async () => {
-      const token = await tokenStorage.getAccessToken();
-      if (cancelled) return;
-      const separator = params.appUrl.includes("?") ? "&" : "?";
-      setResolved({
-        params,
-        appUrl: params.appUrl,
-        uri: `${params.appUrl}${separator}top=${top}&bottom=${bottom}&token=${token ?? ""}`,
-      });
-    })();
+    const loadUri = async () => {
+      try {
+        const token = await tokenStorage.getAccessToken();
+        if (!active) return;
 
+        const uri = buildAppWebViewUri(params.appUrl, { top, bottom, token });
+        setResolved({ params, appUrl: params.appUrl, top, bottom, uri });
+      } catch {
+        if (active) setResolved(null);
+      }
+    };
+
+    void loadUri();
     return () => {
-      cancelled = true;
+      active = false;
     };
   }, [params, params.appUrl, top, bottom]);
 
+  // 새 주소나 새 열기 요청의 effect가 실행되기 전에도 이전 서비스의 토큰 포함 URI를 숨긴다.
   const uri =
-    resolved && resolved.params === params && resolved.appUrl === params.appUrl
+    resolved?.params === params &&
+    resolved.appUrl === params.appUrl &&
+    resolved.top === top &&
+    resolved.bottom === bottom
       ? resolved.uri
       : "";
 

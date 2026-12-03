@@ -5,8 +5,10 @@ import { CommonActions, useNavigation } from "@react-navigation/native";
 import { useTheme } from "@shared/theme";
 import { AppLogo } from "@shared/ui/topNavBar/AppLogo";
 import { B1NDLogo } from "@shared/icons/logo";
-import { tokenStorage } from "@entities/api/common";
+import { notificationApi } from "@entities/notification/api";
+import { validateSession } from "@features/auth/session";
 import { registerPushToken } from "@shared/lib/notification";
+import { pendingDeepLink, resolvePendingNavigation } from "@app/navigation/pendingDeepLink";
 
 const SPLASH_DURATION = 2000;
 const APP_LOGO_WIDTH = 176;
@@ -18,21 +20,45 @@ export const LandingPage = () => {
   const { bottom } = useSafeAreaInsets();
 
   useEffect(() => {
-    const timer = setTimeout(async () => {
-      const token = await tokenStorage.getAccessToken();
+    let active = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
 
-      // 로그인 시점에만 등록하면 이미 로그인된 채로 앱을 켠 사용자는 토큰이 서버에 남지 않는다.
-      if (token) registerPushToken();
+    const splashDelay = new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, SPLASH_DURATION);
+    });
+
+    (async () => {
+      const [authenticated] = await Promise.all([validateSession(), splashDelay]);
+      if (!active) return;
+
+      if (!authenticated) {
+        navigation.dispatch(
+          CommonActions.reset({ index: 0, routes: [{ name: "Login" }] }),
+        );
+        return;
+      }
+
+      registerPushToken();
+
+      const pendingTarget = pendingDeepLink.peek();
+      const resolved = resolvePendingNavigation(pendingTarget);
 
       navigation.dispatch(
-        CommonActions.reset({
-          index: 0,
-          routes: [{ name: token ? "Main" : "Login" }],
-        }),
+        CommonActions.reset(
+          resolved?.state ?? { index: 0, routes: [{ name: "Main" }] },
+        ),
       );
-    }, SPLASH_DURATION);
+      pendingDeepLink.clear();
 
-    return () => clearTimeout(timer);
+      if (resolved?.notificationId) {
+        notificationApi.markAsRead(resolved.notificationId).catch(() => {});
+      }
+    })();
+
+    return () => {
+      active = false;
+      if (timer !== undefined) clearTimeout(timer);
+    };
   }, [navigation]);
 
   return (
