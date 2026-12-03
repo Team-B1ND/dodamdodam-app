@@ -61,7 +61,8 @@ export const RootStackNavigator = () => {
       <Stack.Screen name="LinkedTabs" component={LinkedTabNavigator} />
       <Stack.Screen name="Meal" component={MealPage} />
       <Stack.Screen name="AppIn" component={AppInInfoPage} />
-      <Stack.Screen name="AidEntry" component={AidEntryPage} />
+      {/* 로딩 후 바로 목적지로 replace되는 화면이라 진입 애니메이션을 생략해 슬라이드가 한 번만 보이게 한다. */}
+      <Stack.Screen name="AidEntry" component={AidEntryPage} options={{ animation: "none" }} />
       <Stack.Screen name="AidWidgetSettings" component={AidWidgetSettingPage} />
       <Stack.Screen name="Settings" component={SettingsPage} />
       <Stack.Screen name="EditProfile" component={EditProfilePage} />
@@ -82,7 +83,7 @@ export const RootStackNavigator = () => {
         component={AppWebViewPage}
         options={{ gestureEnabled: false }}
       />
-      <Stack.Screen name="InAppLaunch" component={InAppLaunchPage} />
+      <Stack.Screen name="InAppLaunch" component={InAppLaunchPage} options={{ animation: "none" }} />
     </Stack.Navigator>
   );
 };
