@@ -226,16 +226,21 @@ test("warm AID links keep one Main route and back returns to the open form", () 
   assert.equal(linkedTabRouter.getStateForAction(tabState, CommonActions.goBack(), tabOptions), null);
 });
 
-test("a new AID shortcut replaces the current shortcut WebView without adding a back-stack entry", () => {
+test("an AID shortcut replaces an open mini-app or its intro, while preserving an unrelated WebView", () => {
   const router = StackRouter({ initialRouteName: "Main" });
-  const options = { routeNames: ["Main", "AppWebView", "AidEntry"], routeParamList: {}, routeGetIdList: {} };
+  const options = { routeNames: ["Main", "AppIn", "AppWebView", "AidEntry"], routeParamList: {}, routeGetIdList: {} };
   const home = router.getInitialState(options);
-  const current = router.getStateForAction(home, CommonActions.navigate("AppWebView", { aidAppId: "First" }), options);
-  const next = resolver.getWarmDeepLinkAction(resolveDeepLink("dodamdodam://apps/Second"), current);
-  const opened = router.getStateForAction(current, next, options);
-  assert.deepEqual(opened.routes.map(route => route.name), ["Main", "AidEntry"]);
-  assert.equal(opened.routes[1].params.appId, "Second");
-  assert.deepEqual(router.getStateForAction(opened, CommonActions.goBack(), options), home);
+  const link = resolveDeepLink("dodamdodam://apps/Second");
+  for (const action of [CommonActions.navigate("AppIn"), CommonActions.navigate("AppWebView", { aidAppId: "First" })]) {
+    const current = router.getStateForAction(home, action, options);
+    const opened = router.getStateForAction(current, resolver.getWarmDeepLinkAction(link, current), options);
+    assert.deepEqual(opened.routes.map(route => route.name), ["Main", "AidEntry"]);
+    assert.equal(opened.routes[1].params.appId, "Second");
+    assert.deepEqual(router.getStateForAction(opened, CommonActions.goBack(), options), home);
+  }
+  const web = router.getStateForAction(home, CommonActions.navigate("AppWebView"), options);
+  const opened = router.getStateForAction(web, resolver.getWarmDeepLinkAction(link, web), options);
+  assert.deepEqual(opened.routes.map(route => route.name), ["Main", "AppWebView", "AidEntry"]);
 });
 
 test("opened notifications navigate on the current stack and initial notifications keep the parent tab", async () => {

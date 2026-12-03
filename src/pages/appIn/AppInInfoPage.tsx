@@ -68,6 +68,7 @@ export const AppInInfoPage = () => {
             (navigation as any).replace("AppWebView", {
               appUrl: params.appUrl,
               name: params.name,
+              aidAppId: params.appId,
             });
           }}>서비스 시작하기</FilledButton>
         </View>

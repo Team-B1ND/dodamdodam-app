@@ -68,8 +68,9 @@ export function getWarmDeepLinkAction(state: DeepLinkState, rootState?: Navigati
   const route = state.routes[state.index ?? state.routes.length - 1];
   if (!route) return undefined;
   const current = rootState?.routes[rootState.index];
-  if (route.name === "AidEntry" && current?.name === "AppWebView" &&
-      (current.params as RootStackParamList["AppWebView"] | undefined)?.aidAppId) {
+  const isAidScreen = current?.name === "AppIn" || (current?.name === "AppWebView" &&
+    Boolean((current.params as RootStackParamList["AppWebView"] | undefined)?.aidAppId));
+  if (route.name === "AidEntry" && isAidScreen) {
     return StackActions.replace(route.name, route.params);
   }
   const nested = route.state;
