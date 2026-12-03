@@ -435,6 +435,103 @@ test("unauthenticated notifications keep the current auth screen instead of rese
   assert.equal(resolver.isAuthRoute(undefined), false);
 });
 
+test("Landing validates the session in parallel with the 2s splash timer", async () => {
+  const runLanding = () => {
+    const validation = deferred();
+    let validationStarted = false;
+    let scheduledDelay;
+    let triggerTimer;
+    let cleared = false;
+    let cleanup;
+    const actions = [];
+    const readIds = [];
+    const { pendingDeepLink, resolvePendingNavigation } = loadPendingNavigation();
+    const { LandingPage } = loadTypeScript("src/pages/landing/LandingPage.tsx", {
+      react: {
+        default: {},
+        useEffect: effect => { cleanup = effect(); },
+      },
+      "react/jsx-runtime": { jsx: () => null, jsxs: () => null },
+      "react-native": { StyleSheet: { create: styles => styles }, View: "View" },
+      "react-native-safe-area-context": { useSafeAreaInsets: () => ({ bottom: 0 }) },
+      "@react-navigation/native": {
+        CommonActions,
+        useNavigation: () => ({ dispatch: action => actions.push(action) }),
+      },
+      "@shared/theme": {
+        useTheme: () => ({ colors: { background: { default: "#fff" }, brand: { primary: "#000" } } }),
+      },
+      "@shared/ui/topNavBar/AppLogo": { AppLogo: "AppLogo" },
+      "@shared/icons/logo": { B1NDLogo: "B1NDLogo" },
+      "@entities/notification/api": { notificationApi: { markAsRead: async id => { readIds.push(id); } } },
+      "@features/auth/session": {
+        validateSession: () => {
+          validationStarted = true;
+          return validation.promise;
+        },
+      },
+      "@shared/lib/notification": { registerPushToken: () => {} },
+      "@app/navigation/pendingDeepLink": { pendingDeepLink, resolvePendingNavigation },
+    }, {
+      setTimeout: (fn, delay) => {
+        scheduledDelay = delay;
+        triggerTimer = fn;
+        return 1;
+      },
+      clearTimeout: () => { cleared = true; },
+    });
+
+    LandingPage();
+    return {
+      validation,
+      pendingDeepLink,
+      actions,
+      readIds,
+      get validationStarted() { return validationStarted; },
+      get scheduledDelay() { return scheduledDelay; },
+      get cleared() { return cleared; },
+      fireTimer: () => triggerTimer(),
+      unmount: () => cleanup(),
+      flush: () => new Promise(resolve => setImmediate(resolve)),
+    };
+  };
+
+  // Fast validation still waits for the 2s splash timer.
+  const fast = runLanding();
+  assert.equal(fast.validationStarted, true);
+  assert.equal(fast.scheduledDelay, 2000);
+  fast.validation.resolve(true);
+  await fast.flush();
+  assert.deepEqual(fast.actions, []);
+  fast.pendingDeepLink.save("dodamdodam://meal", "landing-notif");
+  fast.fireTimer();
+  await fast.flush();
+  assert.equal(fast.actions.length, 1);
+  assert.deepEqual(fast.readIds, ["landing-notif"]);
+  assert.equal(fast.pendingDeepLink.hasPending(), false);
+
+  // Slow validation navigates immediately once done after the 2s timer has already elapsed.
+  const slow = runLanding();
+  assert.equal(slow.validationStarted, true);
+  slow.fireTimer();
+  await slow.flush();
+  assert.deepEqual(slow.actions, []);
+  slow.validation.resolve(false);
+  await slow.flush();
+  assert.equal(slow.actions.length, 1);
+  assert.equal(slow.actions[0].type, "RESET");
+  assert.deepEqual(Array.from(slow.actions[0].payload.routes, route => route.name), ["Login"]);
+
+  // Unmounting cancels pending navigation and clears the timer.
+  const cancelled = runLanding();
+  cancelled.unmount();
+  assert.equal(cancelled.cleared, true);
+  cancelled.validation.resolve(true);
+  cancelled.fireTimer();
+  await cancelled.flush();
+  assert.deepEqual(cancelled.actions, []);
+});
+
 test("authenticated warm entry emits the recognized link", async () => {
   const fixture = createLinkingFixture();
   const emitted = [];

@@ -21,9 +21,14 @@ export const LandingPage = () => {
 
   useEffect(() => {
     let active = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
 
-    const timer = setTimeout(async () => {
-      const authenticated = await validateSession();
+    const splashDelay = new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, SPLASH_DURATION);
+    });
+
+    (async () => {
+      const [authenticated] = await Promise.all([validateSession(), splashDelay]);
       if (!active) return;
 
       if (!authenticated) {
@@ -48,11 +53,11 @@ export const LandingPage = () => {
       if (resolved?.notificationId) {
         notificationApi.markAsRead(resolved.notificationId).catch(() => {});
       }
-    }, SPLASH_DURATION);
+    })();
 
     return () => {
       active = false;
-      clearTimeout(timer);
+      if (timer !== undefined) clearTimeout(timer);
     };
   }, [navigation]);
 
