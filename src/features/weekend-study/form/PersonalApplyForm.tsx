@@ -9,10 +9,11 @@ import {
   useWeekendStudyMyProject,
 } from "../hooks/useWeekendStudyList";
 import { useWeekendStudyPersonalApply } from "../hooks/useWeekendStudyPersonalApply";
-import { formatDate, getUpcomingSunday } from "../lib/date";
+import { getUpcomingSunday } from "../lib/date";
 import {
   DEADLINE_CLOSED_MESSAGE,
 } from "../lib/deadline";
+import { DateRow } from "./DateRow";
 import { PersonalPeriodPicker } from "./PersonalPeriodPicker";
 
 const EMPTY_PERIOD_ERROR = "시간을 1개 이상 선택해주세요.";
@@ -141,14 +142,7 @@ export const PersonalApplyForm = ({ onSuccess }: PersonalApplyFormProps) => {
           <Text style={[styles.notice, { color: colors.status.error }]}>{DEADLINE_CLOSED_MESSAGE}</Text>
         ) : null}
 
-        <View style={styles.dateRow}>
-          <Text style={[styles.dateLabel, { color: colors.text.tertiary }]}>
-            날짜
-          </Text>
-          <Text style={[styles.dateValue, { color: colors.brand.primary }]}>
-            {formatDate(targetDate)}
-          </Text>
-        </View>
+        <DateRow date={targetDate} />
 
         <PersonalPeriodPicker
           selectedPeriods={selectedPeriods}
@@ -194,18 +188,6 @@ const styles = StyleSheet.create({
   },
   loadError: {
     gap: 12,
-  },
-  dateRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 8,
-  },
-  dateLabel: {
-    ...typo("Headline", "Medium"),
-  },
-  dateValue: {
-    ...typo("Headline", "Regular"),
   },
   footer: {
     paddingHorizontal: 16,

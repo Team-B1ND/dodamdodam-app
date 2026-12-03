@@ -15,7 +15,6 @@ import {
   Skeleton,
   toast,
 } from "@shared/ui";
-import { Calendar } from "@shared/icons/mono";
 import { FullMoonFace } from "@shared/icons/illustration";
 import { useWeekendStudyDeadline } from "../hooks/useWeekendStudyDeadline";
 import {
@@ -23,9 +22,9 @@ import {
   useWeekendStudyMyProject,
 } from "../hooks/useWeekendStudyList";
 import { useWeekendStudyRoomStatus } from "../hooks/useWeekendStudyRoomStatus";
-import { formatDate } from "../lib/date";
 import { DEADLINE_CLOSED_MESSAGE } from "../lib/deadline";
 import { formatPeriodsWithHours } from "../lib/project";
+import { DateRow } from "./DateRow";
 
 export interface RoomSelection {
   roomId: number;
@@ -278,17 +277,13 @@ export const ProjectRoomStep = ({ date, selection, onChange, onNext }: ProjectRo
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.titleRow}>
-          <Text style={[styles.title, { color: colors.text.primary }]}>실 예약 현황</Text>
-          <View style={styles.dateRow}>
-            <Text style={[styles.date, { color: colors.brand.primary }]}>{formatDate(date)}</Text>
-            <Calendar size={18} color={colors.brand.primary} />
-          </View>
-        </View>
+        <DateRow date={date} />
 
         {isClosed ? (
           <Text style={[styles.notice, { color: colors.status.error }]}>{DEADLINE_CLOSED_MESSAGE}</Text>
         ) : null}
+
+        <Text style={[styles.title, { color: colors.text.primary }]}>실 예약 현황</Text>
 
         {rooms === undefined && (query.isPending || query.isFetching) ? <BoardSkeleton /> : null}
 
@@ -361,10 +356,7 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   scroll: { flex: 1 },
   scrollContent: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24, gap: 12 },
-  titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  title: { ...typo("Headline", "Medium") },
-  dateRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  date: { ...typo("Body1", "Medium") },
+  title: { ...typo("Body1", "SemiBold"), marginTop: 8 },
   notice: { ...typo("Caption2", "Regular"), lineHeight: 18 },
   boardBody: { gap: 12 },
   grid: { gap: 8 },
