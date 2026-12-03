@@ -11,6 +11,7 @@ module.exports = function loadTypeScript(relativePath, dependencies = {}, global
     compilerOptions: {
       target: ts.ScriptTarget.ES2022,
       module: ts.ModuleKind.CommonJS,
+      jsx: ts.JsxEmit.ReactJSX,
     },
   });
   const wrapper = `(function(require, module, exports) {\n${outputText}\n})`;

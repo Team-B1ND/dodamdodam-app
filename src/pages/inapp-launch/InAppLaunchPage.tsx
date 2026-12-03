@@ -1,9 +1,10 @@
 import { useCallback } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
+import { getActiveInApp } from "@entities/inapp/api/activeApps";
+import { getInAppRoute } from "@features/inapp";
 import { useTheme } from "@shared/theme";
 import { toast } from "@shared/ui";
-import { findActiveInApp, getInAppRoute } from "@features/inapp";
 
 type InAppLaunchRouteProp = RouteProp<{ InAppLaunch: { appId: string } }, "InAppLaunch">;
 
@@ -18,7 +19,7 @@ export const InAppLaunchPage = () => {
     let active = true;
 
     (async () => {
-      const app = await findActiveInApp(params.appId).catch(() => undefined);
+      const app = await getActiveInApp(params.appId).catch(() => null);
       if (!active) return;
 
       if (!app) {

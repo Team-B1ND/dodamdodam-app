@@ -725,6 +725,44 @@ test("iOS keeps the existing mini-app launch screen behind the same public link"
   });
 });
 
+test("iOS mini-app launch rejects an unsafe appUrl and opens validated apps", async () => {
+  const activeApps = loadActiveApps(async () => page([
+    app("Unsafe", "https://user:password@services.example/app"),
+    app("Valid", "https://services.example/valid"),
+  ]));
+  const launcher = loadTypeScript("src/features/inapp/inAppLauncher.ts", {
+    "@entities/inapp/storage/skipStorage": { skipStorage: { isSkipped: async () => true } },
+  });
+
+  const launch = async appId => {
+    const events = [];
+    const { InAppLaunchPage } = loadTypeScript("src/pages/inapp-launch/InAppLaunchPage.tsx", {
+      react: { useCallback: callback => callback },
+      "react/jsx-runtime": { jsx: () => null },
+      "react-native": { ActivityIndicator: "ActivityIndicator", View: "View" },
+      "@react-navigation/native": {
+        useFocusEffect: effect => { effect(); },
+        useNavigation: () => ({
+          goBack: () => { events.push(["goBack"]); },
+          replace: (name, params) => { events.push(["replace", name, params.appUrl]); },
+        }),
+        useRoute: () => ({ params: { appId } }),
+      },
+      "@entities/inapp/api/activeApps": activeApps,
+      "@features/inapp": launcher,
+      "@shared/theme": { useTheme: () => ({ colors: { background: { default: "#fff" }, brand: { primary: "#000" } } }) },
+      "@shared/ui": { toast: { error: message => { events.push(["error", message]); } } },
+    });
+
+    InAppLaunchPage();
+    await new Promise(resolve => setImmediate(resolve));
+    return events;
+  };
+
+  assert.deepEqual(await launch("Unsafe"), [["error", "미니앱을 열 수 없어요"], ["goBack"]]);
+  assert.deepEqual(await launch("valid"), [["replace", "AppWebView", "https://services.example/valid"]]);
+});
+
 test("the widget settings link opens above the AID tab on Android only", () => {
   const url = "dodamdodam://aid-widget-settings";
   const state = resolveDeepLink(url);
