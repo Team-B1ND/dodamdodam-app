@@ -12,6 +12,7 @@ import { setupTokenRefresh } from "@shared/lib/notification";
 import NfcManager from "react-native-nfc-manager";
 import { QrScan } from "@features/app-webview/screens/QrScan";
 import { createLinking } from "./navigation/linking";
+import { isAuthRoute } from "./navigation/deepLinkResolver";
 import { pendingDeepLink } from "./navigation/pendingDeepLink";
 import { setupNotificationNavigation } from "./navigation/notificationNavigator";
 
@@ -32,7 +33,9 @@ const AppInner = () => {
       createLinking({
         getRootState: () => navigationRef.current?.getRootState(),
         onAuthenticationRequired: () => {
-          navigationRef.current?.dispatch(
+          const navigation = navigationRef.current;
+          if (!navigation || isAuthRoute(navigation.getCurrentRoute())) return;
+          navigation.dispatch(
             CommonActions.reset({ index: 0, routes: [{ name: "Login" }] }),
           );
         },

@@ -394,6 +394,47 @@ test("cold-start notifications are saved to pendingDeepLink while Landing is act
   }
 });
 
+test("unauthenticated notifications keep the current auth screen instead of resetting input, and reset other screens", async () => {
+  const authRoutes = ["Login", "LoginForm", "SelectRole", "EnterName", "CreateAccount", "ResetPassword"];
+  for (const name of authRoutes) {
+    assert.equal(resolver.isAuthRoute({ name }), true, name);
+    const fixture = createNotificationFixture({
+      authenticated: false,
+      getCurrentRoute: () => ({ name }),
+    });
+    fixture.open({ data: { appUrl: "/meal", id: "unauth-1" } });
+    await fixture.flush();
+    assert.deepEqual(fixture.pendingDeepLink.peek(), {
+      type: "deepLink",
+      url: "dodamdodam://meal",
+      notificationId: "unauth-1",
+    });
+    assert.deepEqual(fixture.actions, [], name);
+    assert.deepEqual(fixture.readIds, []);
+  }
+
+  for (const name of ["Home", "Meal", "ChangePassword"]) {
+    assert.equal(resolver.isAuthRoute({ name }), false, name);
+    const fixture = createNotificationFixture({
+      authenticated: false,
+      getCurrentRoute: () => ({ name }),
+    });
+    fixture.open({ data: { appUrl: "https://services.example/notice", appName: "Notice", id: "unauth-2" } });
+    await fixture.flush();
+    assert.deepEqual(fixture.pendingDeepLink.peek(), {
+      type: "webView",
+      appUrl: "https://services.example/notice",
+      name: "Notice",
+      notificationId: "unauth-2",
+    });
+    assert.deepEqual(fixture.actions, [
+      CommonActions.reset({ index: 0, routes: [{ name: "Login" }] }),
+    ], name);
+    assert.deepEqual(fixture.readIds, []);
+  }
+  assert.equal(resolver.isAuthRoute(undefined), false);
+});
+
 test("authenticated warm entry emits the recognized link", async () => {
   const fixture = createLinkingFixture();
   const emitted = [];

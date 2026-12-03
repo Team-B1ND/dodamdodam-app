@@ -17,6 +17,19 @@ const PARENT_TABS: Partial<Record<keyof RootStackParamList, keyof MainTabParamLi
 
 type AnyRoute = Pick<Route<string>, "name" | "params">;
 
+const AUTH_ROUTES = new Set<keyof RootStackParamList>([
+  "Login",
+  "LoginForm",
+  "SelectRole",
+  "EnterName",
+  "CreateAccount",
+  "ResetPassword",
+]);
+
+// 로그인·회원가입·비밀번호 재설정 등 비인증 흐름 화면
+export const isAuthRoute = (route?: Pick<Route<string>, "name">) =>
+  Boolean(route && AUTH_ROUTES.has(route.name as keyof RootStackParamList));
+
 // 미니앱 소개 또는 미니앱 웹뷰
 const isAidServiceRoute = (route?: AnyRoute) => route?.name === "AppIn" || (route?.name === "AppWebView" &&
   Boolean((route.params as RootStackParamList["AppWebView"] | undefined)?.aidAppId));

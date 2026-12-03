@@ -4,7 +4,7 @@ import { notificationApi } from "@entities/notification/api";
 import { validateSession } from "@features/auth/session";
 import { LANDING_ROUTE } from "@shared/config";
 import { DEEP_LINK_PREFIX } from "./deepLinkConfig";
-import { getWarmDeepLinkAction, resolveDeepLink } from "./deepLinkResolver";
+import { getWarmDeepLinkAction, isAuthRoute, resolveDeepLink } from "./deepLinkResolver";
 import { pendingDeepLink } from "./pendingDeepLink";
 
 type NavigationRef = React.RefObject<NavigationContainerRef<any> | null>;
@@ -93,7 +93,9 @@ async function handleNotificationNavigation(
   if (!authenticated) {
     // 딥링크와 웹 알림 모두 로그인 후 이어서 열도록 보류한다.
     savePendingTarget();
-    navigation.dispatch(CommonActions.reset({ index: 0, routes: [{ name: "Login" }] }));
+    if (!isAuthRoute(navigation.getCurrentRoute())) {
+      navigation.dispatch(CommonActions.reset({ index: 0, routes: [{ name: "Login" }] }));
+    }
     return;
   }
 
