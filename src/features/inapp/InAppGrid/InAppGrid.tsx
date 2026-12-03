@@ -1,9 +1,11 @@
 import React, { useCallback, useRef } from "react";
-import { Alert, Image, NativeModules, Platform, Pressable, Text, View, useColorScheme } from "react-native";
-import { useNavigation } from "@react-navigation/native";
+import { BackHandler, Image, NativeModules, Platform, Pressable, Text, View, useColorScheme } from "react-native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import { BottomSheetBackdrop, BottomSheetModal, BottomSheetView, type BottomSheetBackdropProps } from "@gorhom/bottom-sheet";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@shared/theme";
 import { typo } from "@shared/tokens";
-import { EmptyState } from "@shared/ui";
+import { EmptyState, FilledButton, TextButton, toast } from "@shared/ui";
 import { Globe } from "@shared/icons/illustration";
 import { getInAppRoute } from "../inAppLauncher";
 import { useInAppsSuspense } from "../useInApps";
@@ -19,12 +21,19 @@ const aidShortcut: { requestPin(appId: string, name: string, iconUrl: string): P
   Platform.OS === "android" ? NativeModules.AidShortcut : undefined;
 const addToHomeScreen = "홈 화면에 추가";
 
+const ShortcutSheetBackdrop = (props: BottomSheetBackdropProps) => (
+  <BottomSheetBackdrop {...props} appearsOnIndex={0} disappearsOnIndex={-1} opacity={0.4} pressBehavior="close" />
+);
+
 const InAppGridComponent = ({ onEndReachedRef }: InAppGridProps) => {
   const { apps, loadingMore, fetchMore } = useInAppsSuspense();
   const { colors } = useTheme();
   const colorScheme = useColorScheme();
   const navigation = useNavigation<any>();
+  const { bottom } = useSafeAreaInsets();
   const isDark = colorScheme === "dark";
+  const shortcutSheet = useRef<BottomSheetModal<InApp>>(null);
+  const shortcutSheetOpen = useRef(false);
   const requestingShortcut = useRef(false);
 
   if (onEndReachedRef) {
@@ -36,27 +45,39 @@ const InAppGridComponent = ({ onEndReachedRef }: InAppGridProps) => {
     navigation.navigate(route.name, route.params);
   }, [navigation]);
 
-  const showShortcutAction = (app: InApp) => {
-    if (!aidShortcut || requestingShortcut.current) return;
+  useFocusEffect(useCallback(() => {
+    if (!aidShortcut) return;
 
-    Alert.alert(app.name, undefined, [
-      { text: "취소", style: "cancel" },
-      {
-        text: addToHomeScreen,
-        onPress: async () => {
-          if (requestingShortcut.current) return;
-          requestingShortcut.current = true;
-          try {
-            const requested = await aidShortcut.requestPin(app.appId, app.name, app.iconUrl);
-            if (!requested) Alert.alert("현재 홈 화면에서는 바로가기를 추가할 수 없어요.");
-          } catch {
-            Alert.alert("바로가기를 추가하지 못했어요.", "잠시 후 다시 시도해 주세요.");
-          } finally {
-            requestingShortcut.current = false;
-          }
-        },
-      },
-    ], { cancelable: true });
+    const back = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (!shortcutSheetOpen.current) return false;
+      shortcutSheet.current?.dismiss();
+      return true;
+    });
+    return () => {
+      back.remove();
+      shortcutSheet.current?.dismiss();
+      shortcutSheetOpen.current = false;
+    };
+  }, []));
+
+  const showShortcutAction = (app: InApp) => {
+    if (requestingShortcut.current || shortcutSheetOpen.current || !shortcutSheet.current) return;
+    shortcutSheetOpen.current = true;
+    shortcutSheet.current.present(app);
+  };
+
+  const requestShortcut = async (app: InApp) => {
+    if (!aidShortcut || requestingShortcut.current) return;
+    requestingShortcut.current = true;
+    shortcutSheet.current?.dismiss();
+    try {
+      const requested = await aidShortcut.requestPin(app.appId, app.name, app.iconUrl);
+      if (!requested) toast.warning("현재 홈 화면에서는 바로가기를 추가할 수 없어요.");
+    } catch {
+      toast.error("바로가기를 추가하지 못했어요. 잠시 후 다시 시도해 주세요.");
+    } finally {
+      requestingShortcut.current = false;
+    }
   };
 
   if (apps.length === 0) {
@@ -94,6 +115,31 @@ const InAppGridComponent = ({ onEndReachedRef }: InAppGridProps) => {
         ))}
       </View>
       {loadingMore && <InAppGridSkeleton />}
+      {aidShortcut && (
+        <BottomSheetModal<InApp>
+          ref={shortcutSheet}
+          enableDynamicSizing
+          enablePanDownToClose
+          backdropComponent={ShortcutSheetBackdrop}
+          backgroundStyle={{ backgroundColor: colors.background.surface }}
+          handleIndicatorStyle={{ backgroundColor: colors.fill.secondary }}
+          onDismiss={() => { shortcutSheetOpen.current = false; }}
+        >
+          {({ data: app }) => app ? (
+            <BottomSheetView style={[styles.shortcutSheet, { paddingBottom: bottom + 12 }]}>
+              <Text accessibilityRole="header" style={[typo("Heading2", "Bold"), { color: colors.text.primary }]}>
+                {app.name}
+              </Text>
+              <FilledButton size="large" display="fill" onPress={() => requestShortcut(app)}>
+                {addToHomeScreen}
+              </FilledButton>
+              <TextButton size="large" display="fill" onPress={() => shortcutSheet.current?.dismiss()}>
+                취소
+              </TextButton>
+            </BottomSheetView>
+          ) : null}
+        </BottomSheetModal>
+      )}
     </>
   );
 };

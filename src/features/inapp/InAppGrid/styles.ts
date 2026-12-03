@@ -23,4 +23,9 @@ export const styles = StyleSheet.create({
     marginTop: 8,
     textAlign: "center",
   },
+  shortcutSheet: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    gap: 12,
+  },
 });
