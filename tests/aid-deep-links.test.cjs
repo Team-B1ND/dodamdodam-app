@@ -4,7 +4,7 @@ const { test } = require("node:test");
 const loadTypeScript = require("./helpers/load-typescript.cjs");
 
 const requireFromNavigation = createRequire(require.resolve("@react-navigation/native/package.json"));
-const { CommonActions, StackRouter, TabRouter, getStateFromPath } = requireFromNavigation("@react-navigation/core");
+const { CommonActions, StackActions, StackRouter, TabRouter, getStateFromPath } = requireFromNavigation("@react-navigation/core");
 
 function loadNavigation(platform, globals) {
   const config = loadTypeScript("src/app/navigation/deepLinkConfig.ts", {
@@ -12,7 +12,7 @@ function loadNavigation(platform, globals) {
     "react-native": { Platform: { OS: platform } },
   });
   const resolver = loadTypeScript("src/app/navigation/deepLinkResolver.ts", {
-    "@react-navigation/native": { CommonActions, getStateFromPath },
+    "@react-navigation/native": { CommonActions, StackActions, getStateFromPath },
     "./deepLinkConfig": config,
   }, globals);
   return { config, resolver };
@@ -224,6 +224,18 @@ test("warm AID links keep one Main route and back returns to the open form", () 
   const linkedTabRouter = TabRouter({ initialRouteName: "Aid", backBehavior: "none" });
   const tabState = linkedTabRouter.getInitialState(tabOptions);
   assert.equal(linkedTabRouter.getStateForAction(tabState, CommonActions.goBack(), tabOptions), null);
+});
+
+test("a new AID shortcut replaces the current shortcut WebView without adding a back-stack entry", () => {
+  const router = StackRouter({ initialRouteName: "Main" });
+  const options = { routeNames: ["Main", "AppWebView", "AidEntry"], routeParamList: {}, routeGetIdList: {} };
+  const home = router.getInitialState(options);
+  const current = router.getStateForAction(home, CommonActions.navigate("AppWebView", { aidAppId: "First" }), options);
+  const next = resolver.getWarmDeepLinkAction(resolveDeepLink("dodamdodam://apps/Second"), current);
+  const opened = router.getStateForAction(current, next, options);
+  assert.deepEqual(opened.routes.map(route => route.name), ["Main", "AidEntry"]);
+  assert.equal(opened.routes[1].params.appId, "Second");
+  assert.deepEqual(router.getStateForAction(opened, CommonActions.goBack(), options), home);
 });
 
 test("opened notifications navigate on the current stack and initial notifications keep the parent tab", async () => {

@@ -1,4 +1,4 @@
-import { CommonActions, getStateFromPath, type NavigationState } from "@react-navigation/native";
+import { CommonActions, StackActions, getStateFromPath, type NavigationState } from "@react-navigation/native";
 import { aidServicePath, aidTabPath, deepLinkConfig, deepLinkPrefixes } from "./deepLinkConfig";
 import type { MainTabParamList, RootStackParamList } from "./navigationTypes";
 
@@ -67,6 +67,11 @@ export function getWarmDeepLinkAction(state: DeepLinkState, rootState?: Navigati
   // 실행 중에는 콜드 스타트용 부모 탭을 생략하고 현재 스택 위에서 목적지만 연다.
   const route = state.routes[state.index ?? state.routes.length - 1];
   if (!route) return undefined;
+  const current = rootState?.routes[rootState.index];
+  if (route.name === "AidEntry" && current?.name === "AppWebView" &&
+      (current.params as RootStackParamList["AppWebView"] | undefined)?.aidAppId) {
+    return StackActions.replace(route.name, route.params);
+  }
   const nested = route.state;
   const tab = nested?.routes[nested.index ?? nested.routes.length - 1];
   // Main 위에 열린 화면이 있으면 별도 탭으로 열어 뒤로 갈 때 해당 화면을 보존한다.

@@ -30,10 +30,11 @@ export const useAppBridge = () => {
 	const { open } = useBridgeUi();
 	const { scan: scanNfc, NfcSheet } = useNfcRead();
 	const retryLocationPush = useRef<(() => void) | null>(null);
+	const closing = useRef(false);
 	const webViewProps = {
 		...bridgeProps,
 		onMessage: (event: WebViewMessageEvent) => {
-			if (navigation.isFocused()) bridgeProps.onMessage(event);
+			if (navigation.isFocused() && !closing.current) bridgeProps.onMessage(event);
 		},
 	};
 
@@ -46,6 +47,8 @@ export const useAppBridge = () => {
 	core.mount(Actions.ACK, async () => null);
 
 	core.mount(Actions.NAVIGATION_POP, async () => {
+		if (closing.current || !navigation.isFocused() || !navigation.canGoBack()) return null;
+		closing.current = true;
 		navigation.goBack();
 		return null;
 	});

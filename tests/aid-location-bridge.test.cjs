@@ -7,8 +7,11 @@ function bridge(location) {
   const navigationListeners = {};
   let appStateListener;
   let focused = true;
+  let backCalls = 0;
   const navigation = {
     isFocused: () => focused,
+    canGoBack: () => true,
+    goBack: () => { backCalls++; },
     addListener: (event, listener) => {
       navigationListeners[event] = listener;
       return () => { delete navigationListeners[event]; };
@@ -41,6 +44,7 @@ function bridge(location) {
   return {
     handlers,
     pushes,
+    get backCalls() { return backCalls; },
     emitAppState: state => appStateListener?.(state),
     setFocused: next => {
       focused = next;
@@ -48,6 +52,16 @@ function bridge(location) {
     },
   };
 }
+test('a WebView can close only once and only while focused', async () => {
+  const fixture = bridge({});
+  fixture.setFocused(false);
+  await fixture.handlers.NAVIGATION_POP();
+  assert.equal(fixture.backCalls, 0);
+  fixture.setFocused(true);
+  await fixture.handlers.NAVIGATION_POP();
+  await fixture.handlers.NAVIGATION_POP();
+  assert.equal(fixture.backCalls, 1);
+});
 test('a disabled location service returns a bridge error instead of rejecting', async () => {
   const { handlers } = bridge({
     requestForegroundPermissionsAsync: async () => ({ status: 'granted' }),

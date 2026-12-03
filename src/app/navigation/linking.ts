@@ -19,7 +19,9 @@ export const createLinking = ({
   prefixes: deepLinkPrefixes,
   config: deepLinkConfig,
   getStateFromPath: path => getDeepLinkStateFromPath(path),
-  getActionFromState: state => getWarmDeepLinkAction(state, getRootState()),
+  // The linking type lists common actions, but the root stack also handles REPLACE.
+  getActionFromState: state => getWarmDeepLinkAction(state, getRootState()) as
+    ReturnType<NonNullable<LinkingOptions<RootStackParamList>["getActionFromState"]>>,
 
   // 콜드 스타트 딥링크가 Landing의 인증 확인을 건너뛰지 않도록 보류한다.
   getInitialURL: async () => {
