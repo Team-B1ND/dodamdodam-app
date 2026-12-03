@@ -1,3 +1,4 @@
+export { AidShortcutSheetProvider, useAidShortcutSheet } from "./AidShortcutSheet";
 export { InAppGrid } from "./InAppGrid";
 export { findActiveInApp, getInAppRoute } from "./inAppLauncher";
 export { useInAppsSuspense } from "./useInApps";

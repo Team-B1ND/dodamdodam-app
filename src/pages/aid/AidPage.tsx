@@ -1,13 +1,13 @@
 import React, { Suspense, useCallback, useRef } from "react";
 import { Platform, StyleSheet } from "react-native";
-import { useNavigation, type NavigationProp } from "@react-navigation/native";
+import { useFocusEffect, useNavigation, type NavigationProp } from "@react-navigation/native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { RootStackParamList } from "@app/navigation/navigationTypes";
 import { useTheme } from "@shared/theme";
 import { useTabPageEdges } from "@shared/hooks";
 import { TopNavBar, RefreshView } from "@shared/ui";
 import { Gear } from "@shared/icons/mono";
-import { InAppGrid, useInAppWidgetSync } from "@features/inapp";
+import { InAppGrid, useAidShortcutSheet, useInAppWidgetSync } from "@features/inapp";
 import { inappQueryKeys } from "@entities/inapp/api/queryKeys";
 import { supportsAidWidgetSettings } from "@shared/lib/widget/aidWidget";
 
@@ -24,6 +24,9 @@ export const AidPage = () => {
   const loadMoreRef = useRef<(() => void) | null>(null);
   const handleEndReached = useCallback(() => loadMoreRef.current?.(), []);
   const openWidgetSetting = useCallback(() => navigation.navigate("AidWidgetSettings"), [navigation]);
+  const shortcutSheet = useAidShortcutSheet();
+  // 다른 탭이나 화면으로 넘어가면 시트를 닫는다.
+  useFocusEffect(useCallback(() => () => shortcutSheet?.close(), [shortcutSheet]));
   useInAppWidgetSync();
 
   return (
@@ -51,7 +54,10 @@ export const AidPage = () => {
         onEndReached={handleEndReached}
       >
         <Suspense fallback={<InAppGrid.Skeleton />}>
-          <InAppGrid onEndReachedRef={loadMoreRef} />
+          <InAppGrid
+            onEndReachedRef={loadMoreRef}
+            onLongPressApp={shortcutSheet?.open}
+          />
         </Suspense>
       </RefreshView>
     </SafeAreaView>
