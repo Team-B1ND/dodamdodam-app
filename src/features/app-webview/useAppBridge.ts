@@ -1,13 +1,13 @@
-import { useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useIsFocused, useNavigation } from "@react-navigation/native";
 import { AppState, BackHandler } from "react-native";
-import { Actions, Errors, core, useBridgeCore, useBridgeUi } from "@b1nd/aid-kit/bridge-kit/app";
+import { Actions, BridgeCore, Errors, Response, useBridgeUi } from "@b1nd/aid-kit/bridge-kit/app";
 import * as Location from "expo-location";
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system";
 import * as Sharing from "expo-sharing";
-import type { WebViewMessageEvent } from "react-native-webview";
+import type { WebView, WebViewMessageEvent } from "react-native-webview";
 import { useNfcRead } from "./screens/NfcRead";
 
 const toBridgeLocation = ({ coords, timestamp }: Location.LocationObject) => ({
@@ -26,19 +26,41 @@ const toBridgeLocation = ({ coords, timestamp }: Location.LocationObject) => ({
 export const useAppBridge = () => {
 	const navigation = useNavigation();
 	const focused = useIsFocused();
-	const { webViewProps: bridgeProps } = useBridgeCore();
+	const bridge = useRef<BridgeCore | null>(null);
+	const core = bridge.current ?? (bridge.current = new BridgeCore());
+	const webView = useRef<WebView | null>(null);
 	const { open } = useBridgeUi();
 	const { scan: scanNfc, NfcSheet } = useNfcRead();
 	const retryLocationPush = useRef<(() => void) | null>(null);
 	const closing = useRef(false);
+	const setWebView = useCallback((node: WebView | null) => {
+		webView.current = node;
+	}, []);
+	useEffect(() => {
+		if (!focused) return;
+		const cleanups = core.startPush((action, data) => {
+			if (webView.current && !closing.current) {
+				core.send(webView.current, Response(action, action, true, data));
+			}
+		});
+		return () => cleanups.forEach(cleanup => cleanup());
+	}, [core, focused]);
+
 	const webViewProps = {
-		...bridgeProps,
+		ref: setWebView,
 		onMessage: (event: WebViewMessageEvent) => {
-			if (navigation.isFocused() && !closing.current) bridgeProps.onMessage(event);
+			if (!webView.current || !navigation.isFocused() || closing.current) return;
+			let request;
+			try {
+				request = JSON.parse(event.nativeEvent.data);
+			} catch {
+				return;
+			}
+			void core.receive(webView.current, request);
 		},
 	};
 
-	// 실행 중 링크로 화면이 겹쳐도 현재 미니앱만 공용 브릿지의 요청을 처리한다.
+	// 닫힌 웹뷰의 브릿지 요청과 응답을 다음 미니앱에 전달하지 않는다.
 	if (!focused) return { webViewProps, NfcSheet };
 
 	// SYNC/ACK는 BridgeCore가 직접 처리하고 콜백을 호출하지 않는다. 다만 등록돼 있지 않으면

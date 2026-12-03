@@ -4,6 +4,7 @@ const load = require('./helpers/load-typescript.cjs');
 const flush = () => new Promise(resolve => setImmediate(resolve));
 function bridge(location) {
   const handlers = {}, pushes = {};
+  const bridgeInstances = [];
   const navigationListeners = {};
   let appStateListener;
   let focused = true;
@@ -18,7 +19,7 @@ function bridge(location) {
     },
   };
   const { useAppBridge } = load('src/features/app-webview/useAppBridge.ts', {
-    react: { useRef: current => ({ current }) },
+    react: { useRef: current => ({ current }), useCallback: callback => callback, useEffect: () => {} },
     '@react-navigation/native': { useNavigation: () => navigation, useIsFocused: navigation.isFocused },
     'react-native': {
       BackHandler: {},
@@ -33,18 +34,27 @@ function bridge(location) {
     '@b1nd/aid-kit/bridge-kit/app': {
       Actions: new Proxy({}, { get: (_, name) => name }),
       Errors: { UNKNOWN: 'UNKNOWN', PREMISSION_DENIED: 'PERMISSION_DENIED' },
-      core: { mount: (a, f) => { handlers[a] = f; }, mountPush: (a, f) => { pushes[a] = f; } },
-      useBridgeCore: () => ({ webViewProps: {} }), useBridgeUi: () => ({}),
+      BridgeCore: class {
+        messages = [];
+        constructor() { bridgeInstances.push(this); }
+        mount(a, f) { handlers[a] = f; }
+        mountPush(a, f) { pushes[a] = f; }
+        receive(_, request) { this.messages.push(request); }
+      },
+      useBridgeUi: () => ({}),
     },
     'expo-location': { Accuracy: { High: 1 }, ...location },
     'expo-image-picker': {}, 'expo-document-picker': {}, 'expo-file-system': {}, 'expo-sharing': {},
     './screens/NfcRead': { useNfcRead: () => ({}) },
   });
-  useAppBridge();
+  const firstWebView = useAppBridge().webViewProps;
   return {
     handlers,
     pushes,
     get backCalls() { return backCalls; },
+    bridgeInstances,
+    firstWebView,
+    reopenWebView: () => useAppBridge().webViewProps,
     emitAppState: state => appStateListener?.(state),
     setFocused: next => {
       focused = next;
@@ -52,6 +62,19 @@ function bridge(location) {
     },
   };
 }
+test('reopening an AID WebView starts a separate bridge session', () => {
+  const fixture = bridge({});
+  const first = fixture.firstWebView;
+  first.ref({});
+  first.onMessage({ nativeEvent: { data: JSON.stringify({ type: 'NAVIGATION_POP' }) } });
+  first.ref(null);
+  const next = fixture.reopenWebView();
+  next.ref({});
+  next.onMessage({ nativeEvent: { data: JSON.stringify({ type: 'SYNC' }) } });
+  assert.deepEqual(fixture.bridgeInstances.map(instance => instance.messages), [
+    [{ type: 'NAVIGATION_POP' }], [{ type: 'SYNC' }],
+  ]);
+});
 test('a WebView can close only once and only while focused', async () => {
   const fixture = bridge({});
   fixture.setFocused(false);
