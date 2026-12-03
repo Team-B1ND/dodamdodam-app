@@ -36,7 +36,7 @@ function loadPendingNavigation(navigation = { config, resolver }) {
 function createLinkingFixture({
   initialUrl = null,
   validate = async () => true,
-  getRootState = () => undefined,
+  getRootState = () => ({ index: 0, routes: [{ name: "Main" }] }),
 } = {}) {
   let eventListener;
   let removed = 0;
@@ -58,6 +58,7 @@ function createLinkingFixture({
         return validate();
       },
     },
+    "@shared/config": { LANDING_ROUTE: "Landing" },
     "./deepLinkConfig": config,
     "./deepLinkResolver": resolver,
     "./pendingDeepLink": { pendingDeepLink },
@@ -153,6 +154,26 @@ test("unknown cold-start links do not become pending authentication destinations
   const fixture = createLinkingFixture({ initialUrl: "https://untrusted.example/aid/Id" });
   assert.equal(await fixture.linking.getInitialURL(), null);
   assert.equal(fixture.pendingDeepLink.peek(), null);
+});
+
+test("a shortcut delivered during startup stays pending for Landing and takes precedence over the initial link", async () => {
+  for (const rootState of [undefined, { index: 0, routes: [{ name: "Landing" }] }]) {
+    const fixture = createLinkingFixture({
+      initialUrl: "dodamdodam://apps/Older",
+      getRootState: () => rootState,
+    });
+    const emitted = [];
+    fixture.linking.subscribe(url => emitted.push(url));
+
+    await fixture.deliver("dodamdodam://apps/Shortcut");
+    assert.equal(await fixture.linking.getInitialURL(), null);
+    assert.deepEqual(emitted, []);
+    assert.equal(fixture.validationRequests, 0);
+    assert.equal(fixture.authenticationRequests, 0);
+    assert.deepEqual(stackDestination(fixture.resolvePendingNavigation(fixture.pendingDeepLink.consume()).state), {
+      name: "AidEntry", params: { appId: "Shortcut" },
+    });
+  }
 });
 
 test("warm AID links keep one Main route and back returns to the open form", () => {

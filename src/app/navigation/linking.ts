@@ -1,6 +1,7 @@
 import type { LinkingOptions, NavigationState } from "@react-navigation/native";
 import * as Linking from "expo-linking";
 import { validateSession } from "@features/auth/session";
+import { LANDING_ROUTE } from "@shared/config";
 import { deepLinkConfig, deepLinkPrefixes } from "./deepLinkConfig";
 import { getDeepLinkStateFromPath, getWarmDeepLinkAction, resolveDeepLink } from "./deepLinkResolver";
 import type { RootStackParamList } from "./navigationTypes";
@@ -24,7 +25,7 @@ export const createLinking = ({
   getInitialURL: async () => {
     const url = await Linking.getInitialURL();
 
-    if (url && resolveDeepLink(url)) {
+    if (url && resolveDeepLink(url) && !pendingDeepLink.hasPending()) {
       pendingDeepLink.save(url);
     }
 
@@ -39,6 +40,13 @@ export const createLinking = ({
       if (!resolveDeepLink(url)) return;
 
       const request = ++latestRequest;
+      const rootState = getRootState();
+      // 시작 화면이 인증 후 스택을 초기화할 때 최신 링크를 함께 처리한다.
+      if (!rootState || rootState.routes[rootState.index]?.name === LANDING_ROUTE) {
+        pendingDeepLink.save(url);
+        return;
+      }
+
       const authenticated = await validateSession();
       if (!active || request !== latestRequest) return;
 
