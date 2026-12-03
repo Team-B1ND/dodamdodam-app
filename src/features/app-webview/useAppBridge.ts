@@ -4,8 +4,10 @@ import { Actions, Errors, core, useBridgeCore, useBridgeUi } from "@b1nd/aid-kit
 import * as Location from "expo-location";
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
-import * as FileSystem from "expo-file-system";
+import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
+import type { HapticRequest } from "@b1nd/aid-kit/bridge-kit/app";
+import { triggerHaptic } from "@shared/hooks";
 import { useNfcRead } from "./screens/NfcRead";
 
 export const useAppBridge = () => {
@@ -135,18 +137,31 @@ export const useAppBridge = () => {
 		};
 	});
 
-	core.mount(Actions.FILE_SAVE, async (data: any) => {
-		const { url, fileName } = data ?? {};
-		if (!url) return Errors.UNKNOWN as any;
+	core.mount(Actions.HAPTIC, async (payload) => {
+		const { style } = (payload ?? {}) as Partial<HapticRequest>;
+		const done = await triggerHaptic(style).catch(() => false);
+		return done ? null : (Errors.UNKNOWN as any);
+	});
 
-		const fileUri = `${FileSystem.cacheDirectory}${fileName ?? "download"}`;
-		const download = await FileSystem.downloadAsync(url, fileUri);
+	core.mount(Actions.FILE_SAVE, async (payload) => {
+		const { url, fileName } = (payload ?? {}) as { url?: string; fileName?: string };
+		if (!url || !/^https?:\/\//i.test(url)) return Errors.UNKNOWN as any;
 
-		const canShare = await Sharing.isAvailableAsync();
-		if (!canShare) return Errors.NOT_SUPPORT as any;
+		const safeName = fileName?.split(/[\\/]/).pop()?.trim() || "download";
+		try {
+			const download = await FileSystem.downloadAsync(url, `${FileSystem.cacheDirectory}${safeName}`);
+			if (download.status < 200 || download.status >= 300) {
+				await FileSystem.deleteAsync(download.uri, { idempotent: true });
+				return Errors.UNKNOWN as any;
+			}
 
-		await Sharing.shareAsync(download.uri);
-		return { uri: download.uri };
+			if (!(await Sharing.isAvailableAsync())) return Errors.NOT_SUPPORT as any;
+
+			await Sharing.shareAsync(download.uri);
+			return { uri: download.uri };
+		} catch {
+			return Errors.UNKNOWN as any;
+		}
 	});
 
 	return { webViewProps, NfcSheet };
