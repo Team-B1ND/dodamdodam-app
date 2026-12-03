@@ -22,6 +22,7 @@ export { Tag } from "./tag";
 export { TextField, FilledTextField } from "./textfield";
 export { ToastProvider, ToastItem, useToast, toast } from "./toast";
 export { Skeleton } from "./skeleton";
+export { SquircleView } from "./squircle";
 export { EmptyState } from "./emptyState";
 export { RefreshView } from "./refreshView";
 export { TextAreaProvider } from "./textAreaProvider";

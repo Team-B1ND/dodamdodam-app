@@ -1,7 +1,7 @@
 import React from "react";
 import { Image, Pressable, StyleSheet, Text, View, type ImageSourcePropType } from "react-native";
 import Animated from "react-native-reanimated";
-import { SquircleView } from "react-native-figma-squircle";
+import { SquircleView } from "@shared/ui/squircle";
 import { useTheme } from "@shared/theme";
 import { usePressAnimation } from "@shared/hooks";
 import { typo } from "@shared/tokens";
