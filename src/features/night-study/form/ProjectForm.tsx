@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
   },
 });
 
-const MemberAvatar = ({
+export const MemberAvatar = ({
   member,
   onRemove,
 }: {

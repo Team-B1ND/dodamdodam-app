@@ -16,10 +16,10 @@ import type { User } from "@entities/user/types";
 import { useTheme } from "@shared/theme";
 import { shapes, typo } from "@shared/tokens";
 import { FilledButton, TextField } from "@shared/ui";
-import { Checkmark, People, XmarkCircle } from "@shared/icons/mono";
+import { People, XmarkCircle } from "@shared/icons/mono";
 import {
+  MemberAvatar,
   StudentAddSheet,
-  StudentAvatar,
   TeamAddSheet,
   useNightStudyForm,
   type StudentMember,
@@ -62,22 +62,6 @@ const InfoRow = ({ label, value }: { label: string; value: string }) => {
     <View style={styles.infoRow}>
       <Text style={[styles.infoLabel, { color: colors.text.primary }]}>{label}</Text>
       <Text style={[styles.infoValue, { color: colors.text.primary }]}>{value}</Text>
-    </View>
-  );
-};
-
-const MemberChip = ({ member, onRemove }: { member: StudentMember; onRemove: () => void }) => {
-  const { colors } = useTheme();
-
-  return (
-    <View style={styles.chip}>
-      <StudentAvatar size={38} profileImage={member.profileImage} />
-      <Pressable hitSlop={8} onPress={onRemove} style={styles.chipRemove}>
-        <XmarkCircle size={16} color={colors.text.placeholder} />
-      </Pressable>
-      <Text style={[styles.chipName, { color: colors.text.primary }]} numberOfLines={1}>
-        {member.name}
-      </Text>
     </View>
   );
 };
@@ -188,7 +172,7 @@ export const ProjectApplyForm = ({ date, selection, onSuccess }: ProjectApplyFor
               role="primary"
               onPress={() => studentSheetRef.current?.present()}
             >
-              인원 추가
+              학생추가
             </FilledButton>
           </View>
           <View style={styles.action}>
@@ -221,7 +205,7 @@ export const ProjectApplyForm = ({ date, selection, onSuccess }: ProjectApplyFor
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
               {team.members.map((member) => (
-                <MemberChip
+                <MemberAvatar
                   key={member.id}
                   member={member}
                   onRemove={() => project.removeTeamMember(team.id, member.id)}
@@ -231,21 +215,38 @@ export const ProjectApplyForm = ({ date, selection, onSuccess }: ProjectApplyFor
           </View>
         ))}
 
-        <View style={styles.memberList}>
-          {me ? (
-            <View style={styles.memberRow}>
-              <StudentAvatar size={24} profileImage={me.profileImage} />
-              <Text style={[styles.memberName, { color: colors.text.primary }]}>{me.name} (대표)</Text>
-              <Checkmark size={16} color={colors.brand.primary} />
-            </View>
-          ) : null}
-          {individualMembers.map((member) => (
-            <View key={member.id} style={styles.memberRow}>
-              <StudentAvatar size={24} profileImage={member.profileImage} />
-              <Text style={[styles.memberName, { color: colors.text.primary }]}>{member.name}</Text>
-            </View>
-          ))}
-        </View>
+        {me || individualMembers.length > 0 ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.individualScroll}
+            contentContainerStyle={styles.individualList}
+          >
+            {me ? (
+              <View style={styles.leaderItem}>
+                <MemberAvatar
+                  member={{
+                    id: me.publicId,
+                    name: me.name,
+                    grade: me.student?.grade ?? 0,
+                    room: me.student?.room ?? 0,
+                    number: me.student?.number ?? 0,
+                    profileImage: me.profileImage,
+                    isSelf: true,
+                  }}
+                />
+                <Text style={[styles.leaderLabel, { color: colors.brand.primary }]}>대표</Text>
+              </View>
+            ) : null}
+            {individualMembers.map((member) => (
+              <MemberAvatar
+                key={member.id}
+                member={member}
+                onRemove={() => project.removeMember(member.id)}
+              />
+            ))}
+          </ScrollView>
+        ) : null}
       </ScrollView>
 
       <View style={styles.footer}>
@@ -296,16 +297,20 @@ const styles = StyleSheet.create({
   sectionTitle: { ...typo("Body1", "SemiBold"), marginTop: 8 },
   actionRow: { flexDirection: "row", gap: 20 },
   action: { flex: 1 },
-  teamPanel: { borderRadius: shapes.medium, paddingHorizontal: 8, paddingVertical: 4, gap: 8 },
+  teamPanel: {
+    minHeight: 104,
+    borderRadius: shapes.medium,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    gap: 8,
+  },
   teamHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   teamTitle: { flexDirection: "row", alignItems: "center", gap: 2 },
-  teamLabel: { ...typo("Caption1", "Medium") },
-  chips: { gap: 12, paddingBottom: 8 },
-  chip: { width: 48, alignItems: "center", gap: 4 },
-  chipRemove: { position: "absolute", top: -4, right: -2 },
-  chipName: { ...typo("Caption1", "Medium") },
-  memberList: { gap: 12 },
-  memberRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  memberName: { ...typo("Body2", "Medium"), flex: 1 },
+  teamLabel: { ...typo("Caption2", "Regular") },
+  chips: { gap: 16, paddingTop: 6, paddingHorizontal: 4 },
+  individualScroll: { flexGrow: 0 },
+  individualList: { gap: 12, paddingTop: 6, paddingHorizontal: 4 },
+  leaderItem: { alignItems: "center" },
+  leaderLabel: { ...typo("Caption2", "Medium") },
   footer: { paddingHorizontal: 16, paddingBottom: 12 },
 });

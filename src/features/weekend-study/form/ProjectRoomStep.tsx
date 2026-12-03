@@ -18,6 +18,10 @@ import {
 import { Calendar } from "@shared/icons/mono";
 import { FullMoonFace } from "@shared/icons/illustration";
 import { useWeekendStudyDeadline } from "../hooks/useWeekendStudyDeadline";
+import {
+  useWeekendStudyMyPersonal,
+  useWeekendStudyMyProject,
+} from "../hooks/useWeekendStudyList";
 import { useWeekendStudyRoomStatus } from "../hooks/useWeekendStudyRoomStatus";
 import { formatDate } from "../lib/date";
 import { DEADLINE_CLOSED_MESSAGE, formatDeadlineNotice } from "../lib/deadline";
@@ -93,12 +97,13 @@ const Legend = () => {
 
 interface CellProps {
   period: WeekendStudyRoomPeriod | undefined;
+  applied: boolean;
   selected: boolean;
   disabled: boolean;
   onPress: () => void;
 }
 
-const Cell = ({ period, selected, disabled, onPress }: CellProps) => {
+const Cell = ({ period, applied, selected, disabled, onPress }: CellProps) => {
   const { colors } = useTheme();
   const status = period?.status ?? "RESERVED";
 
@@ -108,6 +113,9 @@ const Cell = ({ period, selected, disabled, onPress }: CellProps) => {
   if (selected) {
     boxStyle.backgroundColor = colors.brand.primary;
     content = <Text style={[styles.cellText, { color: colors.static.white }]}>선택됨</Text>;
+  } else if (applied) {
+    boxStyle.opacity = 0.5;
+    content = <Text style={[styles.cellMuted, { color: colors.text.placeholder }]}>신청함</Text>;
   } else if (status === "RESERVED") {
     boxStyle.opacity = 0.5;
     content = <Text style={[styles.cellMuted, { color: colors.text.placeholder }]}>예약됨</Text>;
@@ -141,12 +149,13 @@ const Cell = ({ period, selected, disabled, onPress }: CellProps) => {
 
 interface BoardProps {
   rooms: WeekendStudyRoomStatus[];
+  appliedHours: ReadonlySet<number>;
   selection: RoomSelection | null;
   disabled: boolean;
   onChange: (next: RoomSelection | null) => void;
 }
 
-const Board = ({ rooms, selection, disabled, onChange }: BoardProps) => {
+const Board = ({ rooms, appliedHours, selection, disabled, onChange }: BoardProps) => {
   const { colors } = useTheme();
   const floors = useMemo(
     () => [...new Set(rooms.map((room) => room.floor))].sort((a, b) => a - b),
@@ -163,6 +172,10 @@ const Board = ({ rooms, selection, disabled, onChange }: BoardProps) => {
     (room: WeekendStudyRoomStatus, period: WeekendStudyRoomPeriod | undefined, hour: number) => {
       const status = period?.status ?? "RESERVED";
 
+      if (appliedHours.has(hour) && status === "AVAILABLE") {
+        toast.error("이미 신청한 시간입니다.", { position: "bottom" });
+        return;
+      }
       if (status === "RESERVED") {
         toast.error("이미 예약된 시간입니다.", { position: "bottom" });
         return;
@@ -178,7 +191,7 @@ const Board = ({ rooms, selection, disabled, onChange }: BoardProps) => {
 
       onChange(nextSelection(selection, room, hour));
     },
-    [disabled, onChange, selection],
+    [appliedHours, disabled, onChange, selection],
   );
 
   return (
@@ -197,7 +210,7 @@ const Board = ({ rooms, selection, disabled, onChange }: BoardProps) => {
 
         {visibleRooms.map((room) => (
           <View key={room.id} style={styles.gridRow}>
-            <Text style={[styles.roomLabel, { color: colors.text.primary }]} numberOfLines={1}>
+            <Text style={[styles.roomLabel, { color: colors.text.primary }]} numberOfLines={2}>
               {room.name}
             </Text>
             {WEEKEND_STUDY_PERIODS.map((hour) => {
@@ -208,6 +221,7 @@ const Board = ({ rooms, selection, disabled, onChange }: BoardProps) => {
                 <Cell
                   key={hour}
                   period={period}
+                  applied={appliedHours.has(hour)}
                   selected={selected}
                   disabled={disabled}
                   onPress={() => handlePress(room, period, hour)}
@@ -239,15 +253,27 @@ export const ProjectRoomStep = ({ date, selection, onChange, onNext }: ProjectRo
   const { deadline, isOpen, isClosed } = useWeekendStudyDeadline();
   const query = useWeekendStudyRoomStatus(date);
   const rooms = query.data;
+  const { data: myPersonal } = useWeekendStudyMyPersonal();
+  const { data: myProject } = useWeekendStudyMyProject();
+
+  const appliedHours = useMemo(() => {
+    const hours = new Set<number>();
+    for (const item of [...(myPersonal ?? []), ...(myProject ?? [])]) {
+      if (item.date === date) item.periods.forEach((hour) => hours.add(hour));
+    }
+    return hours;
+  }, [date, myPersonal, myProject]);
 
   useEffect(() => {
     if (!selection || !rooms) return;
     const room = rooms.find((item) => item.id === selection.roomId);
     const available = selection.periods.every(
-      (hour) => room?.periods.find((item) => item.period === hour)?.status === "AVAILABLE",
+      (hour) =>
+        !appliedHours.has(hour) &&
+        room?.periods.find((item) => item.period === hour)?.status === "AVAILABLE",
     );
     if (!available) onChange(null);
-  }, [rooms]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [rooms, appliedHours]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const summary = selection
     ? `${selection.roomName} · ${formatPeriodsWithHours(selection.periods)}`
@@ -301,7 +327,13 @@ export const ProjectRoomStep = ({ date, selection, onChange, onNext }: ProjectRo
 
         {rooms ? (
           <>
-            <Board rooms={rooms} selection={selection} disabled={!isOpen} onChange={onChange} />
+            <Board
+              rooms={rooms}
+              appliedHours={appliedHours}
+              selection={selection}
+              disabled={!isOpen}
+              onChange={onChange}
+            />
 
             <View style={[styles.summary, { backgroundColor: colors.background.surface }]}>
               <Text style={[styles.summaryLabel, { color: colors.text.tertiary }]}>선택한 실</Text>
@@ -345,7 +377,7 @@ const styles = StyleSheet.create({
   boardBody: { gap: 12 },
   grid: { gap: 8 },
   gridRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  roomLabel: { width: 44, ...typo("Label", "SemiBold") },
+  roomLabel: { width: 60, ...typo("Caption1", "SemiBold") },
   headerLabel: { ...typo("Caption2", "Regular") },
   periodHeader: { flex: 1, textAlign: "center", ...typo("Caption2", "Regular") },
   cell: {

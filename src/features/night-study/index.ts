@@ -14,7 +14,7 @@ export { NightStudyCard } from "./card/NightStudyCard";
 export { PersonalForm } from "./form/PersonalForm";
 export { StudentAddSheet } from "./student/StudentAddSheet";
 export { TeamAddSheet } from "./team/TeamAddSheet";
-export { ProjectForm } from "./form/ProjectForm";
+export { ProjectForm, MemberAvatar } from "./form/ProjectForm";
 export { TimeSlotPicker } from "./form/TimeSlotPicker";
 export { WishRoomPicker } from "./form/WishRoomPicker";
 export { useNightStudyRooms } from "./hooks/useNightStudyRooms";
