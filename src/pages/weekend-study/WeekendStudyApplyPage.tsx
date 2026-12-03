@@ -38,27 +38,28 @@ export const WeekendStudyApplyPage = () => {
   const [segments, setSegments] = useState(INITIAL_SEGMENTS);
   const [step, setStep] = useState<"room" | "form">("room");
   const [selection, setSelection] = useState<RoomSelection | null>(null);
+  const [confirmed, setConfirmed] = useState<RoomSelection | null>(null);
   const targetDate = useMemo(() => getUpcomingSunday(), []);
 
   const activeTab = segments.find((segment) => segment.isActive)?.value ?? "personal";
-  const formSelection = activeTab === "project" && step === "form" ? selection : null;
+  const inForm = activeTab === "project" && step === "form" && confirmed !== null;
 
   const handleBack = useCallback(() => {
-    if (formSelection) {
+    if (inForm) {
       setStep("room");
       return;
     }
     navigation.goBack();
-  }, [formSelection, navigation]);
+  }, [inForm, navigation]);
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (!formSelection) return false;
+      if (!inForm) return false;
       setStep("room");
       return true;
     });
     return () => subscription.remove();
-  }, [formSelection]);
+  }, [inForm]);
 
   const handlePersonalSuccess = useCallback(
     (result: WeekendStudyApplyDoneParams) => {
@@ -89,17 +90,21 @@ export const WeekendStudyApplyPage = () => {
     >
       <TopNavBar left={<TopNavBar.BackButton onPress={handleBack} />}>
         <TopNavBar.Title hasBackButton>
-          {formSelection ? "실 대여 신청" : "주말 자습 신청하기"}
+          {inForm ? "실 대여 신청" : "주말 자습 신청하기"}
         </TopNavBar.Title>
       </TopNavBar>
 
-      {formSelection ? (
-        <ProjectApplyForm
-          date={targetDate}
-          selection={formSelection}
-          onSuccess={handleProjectSuccess}
-        />
-      ) : (
+      {confirmed ? (
+        <View style={inForm ? styles.fill : styles.hidden}>
+          <ProjectApplyForm
+            date={targetDate}
+            selection={confirmed}
+            onSuccess={handleProjectSuccess}
+          />
+        </View>
+      ) : null}
+
+      {!inForm ? (
         <>
           <View style={styles.segment}>
             <SegmentedButton data={segments} setData={setSegments} />
@@ -112,11 +117,14 @@ export const WeekendStudyApplyPage = () => {
               date={targetDate}
               selection={selection}
               onChange={setSelection}
-              onNext={() => setStep("form")}
+              onNext={() => {
+                setConfirmed(selection);
+                setStep("form");
+              }}
             />
           )}
         </>
-      )}
+      ) : null}
     </SafeAreaView>
   );
 };
@@ -124,4 +132,6 @@ export const WeekendStudyApplyPage = () => {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   segment: { paddingHorizontal: 16, paddingTop: 12 },
+  fill: { flex: 1 },
+  hidden: { display: "none" },
 });

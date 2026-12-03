@@ -5,6 +5,7 @@ import { useWeekendStudyCancel } from "../hooks/useWeekendStudyCancel";
 
 interface WeekendStudyCancelDialogProps {
   id: string;
+  isProject?: boolean;
   isOpen: boolean;
   close: () => void;
   exit: () => void;
@@ -13,6 +14,7 @@ interface WeekendStudyCancelDialogProps {
 
 export const WeekendStudyCancelDialog = ({
   id,
+  isProject = false,
   isOpen,
   close,
   exit,
@@ -29,8 +31,12 @@ export const WeekendStudyCancelDialog = ({
   return (
     <Dialog
       open={isOpen}
-      title="주말 자습 신청을 취소할까요?"
-      description="취소한 신청은 복구할 수 없어요."
+      title={isProject ? "실 대여 신청을 취소할까요?" : "주말 자습 신청을 취소할까요?"}
+      description={
+        isProject
+          ? "참여한 모든 인원의 신청이 함께 취소되고, 복구할 수 없어요."
+          : "취소한 신청은 복구할 수 없어요."
+      }
       closeOnDimmerClick={!isPending}
       onClose={close}
       onExited={exit}

@@ -9,7 +9,7 @@ import { TimeSlotPicker, type TimeSlot } from "./TimeSlotPicker";
 import { WishRoomPicker } from "./WishRoomPicker";
 import type { NightStudyRoom } from "@entities/night-study/types";
 import type { SelectedNightStudyTeam, StudentMember } from "../hooks/useNightStudyForm";
-import { StudentAvatar } from "../student/StudentAvatar";
+import { MemberAvatar } from "../student/MemberAvatar";
 
 interface ProjectFormProps {
   common: {
@@ -152,44 +152,4 @@ const styles = StyleSheet.create({
     paddingTop: 6,
     paddingHorizontal: 4,
   },
-  memberItem: {
-    alignItems: "center",
-    gap: 4,
-    width: 48,
-  },
-  removeButton: {
-    position: "absolute",
-    right: -5,
-    top: -5,
-  },
-  memberName: {
-    ...typo("Caption1", "Bold"),
-    textAlign: "center",
-  },
 });
-
-export const MemberAvatar = ({
-  member,
-  onRemove,
-}: {
-  member: StudentMember;
-  onRemove?: () => void;
-}) => {
-  const { colors } = useTheme();
-
-  return (
-    <View style={styles.memberItem}>
-      <View>
-        <StudentAvatar size={38} profileImage={member.profileImage} />
-        {onRemove && (
-          <Pressable hitSlop={6} style={styles.removeButton} onPress={onRemove}>
-            <XmarkCircle size={16} color={colors.text.tertiary} />
-          </Pressable>
-        )}
-      </View>
-      <Text numberOfLines={1} style={[styles.memberName, { color: colors.text.secondary }]}>
-        {member.name}
-      </Text>
-    </View>
-  );
-};

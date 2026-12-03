@@ -71,7 +71,8 @@ export const ProjectApplyForm = ({ date, selection, onSuccess }: ProjectApplyFor
   const studentSheetRef = useRef<BottomSheetModal>(null);
   const teamSheetRef = useRef<BottomSheetModal>(null);
 
-  const { data: me } = useQuery({ queryKey: userQueryKeys.me, queryFn: fetchMe });
+  const meQuery = useQuery({ queryKey: userQueryKeys.me, queryFn: fetchMe });
+  const me = meQuery.data;
   // 심야자습의 인원·팀 선택 상태와 시트를 그대로 쓴다.
   const { project } = useNightStudyForm();
   const { apply, isLoading } = useWeekendStudyProjectApply();
@@ -137,6 +138,22 @@ export const ProjectApplyForm = ({ date, selection, onSuccess }: ProjectApplyFor
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
+        {!me && meQuery.isError ? (
+          <View style={styles.loadError}>
+            <Text style={[styles.errorText, { color: colors.status.error }]}>
+              내 정보를 불러오지 못했어요.
+            </Text>
+            <FilledButton
+              role="assistive"
+              size="large"
+              display="fill"
+              onPress={() => void meQuery.refetch()}
+            >
+              다시 시도
+            </FilledButton>
+          </View>
+        ) : null}
+
         <View style={styles.info}>
           <InfoRow label="실" value={selection.roomName} />
           <InfoRow label="날짜" value={formatDate(date)} />
@@ -291,6 +308,8 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   scrollContent: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24, gap: 12 },
   info: { gap: 12 },
+  loadError: { gap: 12 },
+  errorText: { ...typo("Caption1", "Medium") },
   infoRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   infoLabel: { ...typo("Body1", "Regular") },
   infoValue: { ...typo("Body1", "Medium") },

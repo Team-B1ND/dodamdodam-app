@@ -42,9 +42,13 @@ interface ProjectRoomStepProps {
 
 const FLOOR_ALL = "all";
 
-const makeFloorSegments = (floors: number[]): SegmentedButtonData[] => [
-  { text: "전체", value: FLOOR_ALL, isActive: true },
-  ...floors.map((floor) => ({ text: `${floor}층`, value: String(floor), isActive: false })),
+const makeFloorSegments = (floors: number[], active: string): SegmentedButtonData[] => [
+  { text: "전체", value: FLOOR_ALL, isActive: active === FLOOR_ALL },
+  ...floors.map((floor) => ({
+    text: `${floor}층`,
+    value: String(floor),
+    isActive: active === String(floor),
+  })),
 ];
 
 const nextSelection = (
@@ -79,6 +83,15 @@ const Legend = () => {
   const items = [
     { label: "예약 가능", style: { backgroundColor: colors.fill.secondary } },
     { label: "예약됨 (다른 팀)", style: { backgroundColor: colors.fill.secondary, opacity: 0.5 } },
+    {
+      label: "신청함 (내 다른 신청)",
+      style: {
+        backgroundColor: colors.fill.secondary,
+        opacity: 0.5,
+        borderWidth: 1,
+        borderColor: colors.border.strong,
+      },
+    },
     { label: "사용 제한", style: { borderWidth: 1, borderColor: colors.text.primary } },
     { label: "내가 선택한 시간", style: { backgroundColor: colors.brand.primary } },
   ];
@@ -161,8 +174,19 @@ const Board = ({ rooms, appliedHours, selection, disabled, onChange }: BoardProp
     () => [...new Set(rooms.map((room) => room.floor))].sort((a, b) => a - b),
     [rooms],
   );
-  const [segments, setSegments] = useState(() => makeFloorSegments(floors));
-  const activeFloor = segments.find((segment) => segment.isActive)?.value ?? FLOOR_ALL;
+  const [chosenFloor, setChosenFloor] = useState(FLOOR_ALL);
+  const activeFloor =
+    chosenFloor !== FLOOR_ALL && floors.some((floor) => String(floor) === chosenFloor)
+      ? chosenFloor
+      : FLOOR_ALL;
+  const segments = useMemo(() => makeFloorSegments(floors, activeFloor), [floors, activeFloor]);
+  const setSegments = useCallback(
+    (action: React.SetStateAction<SegmentedButtonData[]>) => {
+      const next = typeof action === "function" ? action(segments) : action;
+      setChosenFloor(next.find((segment) => segment.isActive)?.value ?? FLOOR_ALL);
+    },
+    [segments],
+  );
   const visibleRooms = useMemo(
     () => (activeFloor === FLOOR_ALL ? rooms : rooms.filter((room) => String(room.floor) === activeFloor)),
     [activeFloor, rooms],
@@ -325,7 +349,13 @@ export const ProjectRoomStep = ({ date, selection, onChange, onNext }: ProjectRo
           </View>
         ) : null}
 
-        {rooms ? (
+        {rooms && rooms.length === 0 ? (
+          <View style={[styles.errorCard, { backgroundColor: colors.background.surface }]}>
+            <EmptyState icon={<FullMoonFace size={36} />} message="예약할 수 있는 실이 없어요." />
+          </View>
+        ) : null}
+
+        {rooms && rooms.length > 0 ? (
           <>
             <Board
               rooms={rooms}

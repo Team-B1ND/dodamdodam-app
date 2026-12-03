@@ -63,10 +63,11 @@ const WeekendStudyListComponent = ({
   }, [onRetry, refetchPersonal, refetchProject]);
 
   const handleOpenCancelDialog = useCallback(
-    (id: string) => {
+    (id: string, isProject = false) => {
       overlay.open(({ isOpen: dialogOpen, close, exit, setDimClickHandler }) => (
         <WeekendStudyCancelDialog
           id={id}
+          isProject={isProject}
           isOpen={dialogOpen}
           close={close}
           exit={exit}
@@ -147,7 +148,7 @@ const WeekendStudyListComponent = ({
             ]}
             onDelete={
               isOpen && entry.item.isLeader && entry.item.date >= today
-                ? () => handleOpenCancelDialog(entry.item.id)
+                ? () => handleOpenCancelDialog(entry.item.id, true)
                 : undefined
             }
           />

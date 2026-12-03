@@ -29,13 +29,16 @@ export const useWeekendStudyProjectApply = () => {
       });
     },
     onError: (error, request) => {
-      const message = getWeekendStudyErrorMessage(error, "실 대여 신청에 실패했어요.");
+      const code = axios.isAxiosError(error) ? error.response?.data?.code : undefined;
+      const message =
+        code === "PERIOD_OVERLAPPED" && request.members.length > 0
+          ? "참여 인원 중 같은 시간에 이미 신청한 학생이 있어요. 인원을 확인해 주세요."
+          : getWeekendStudyErrorMessage(error, "실 대여 신청에 실패했어요.");
       if (message) toast.error(message, { position: "top" });
 
       if (!axios.isAxiosError(error)) return;
-      const code = error.response?.data?.code;
 
-      if (STALE_ROOM_CODES.has(code)) {
+      if (!error.response || STALE_ROOM_CODES.has(code)) {
         void queryClient.invalidateQueries({
           queryKey: weekendStudyQueryKeys.roomStatus(request.date),
         });

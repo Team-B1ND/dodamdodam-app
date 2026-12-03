@@ -29,7 +29,9 @@ export const weekendStudyApi = {
     basicApiHandler.post<ApiResponse>("/weekendstudy/personal", body),
 
   createProject: (body: WeekendStudyProjectRequest) =>
-    basicApiHandler.post<ApiResponse>("/weekendstudy/project", body),
+    basicApiHandler.post<ApiResponse>("/weekendstudy/project", body, {
+      timeout: 30000,
+    }),
 
   getRoomStatus: (date: string) =>
     basicApiHandler.get<ApiResponse<WeekendStudyRoomStatus[]>>(
