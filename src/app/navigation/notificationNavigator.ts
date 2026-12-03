@@ -51,8 +51,8 @@ const toDeepLinkUrl = (appUrl: string) => {
   return `${DEEP_LINK_PREFIX}${query === undefined ? mappedPath : `${mappedPath}?${query}`}`;
 };
 
-const toWebViewUrl = (data: NotificationData) =>
-  data.path ? `${data.appUrl.replace(/\/$/, "")}${data.path}` : data.appUrl;
+const toWebViewUrl = (appUrl: string, path?: string) =>
+  path ? `${appUrl.replace(/\/$/, "")}${path}` : appUrl;
 
 async function handleNotificationNavigation(
   navigationRef: NavigationRef,
@@ -60,18 +60,33 @@ async function handleNotificationNavigation(
   coldStart = false,
 ) {
   const appUrl = data?.appUrl;
-  if (!appUrl) return;
+  const notificationId = data?.id;
+  if (!appUrl && !notificationId) return;
 
-  const webView = isWebUrl(appUrl);
-  const deepLinkUrl = webView ? null : toDeepLinkUrl(appUrl);
+  const webView = Boolean(appUrl && isWebUrl(appUrl));
+  const deepLinkUrl = appUrl && !webView ? toDeepLinkUrl(appUrl) : null;
   const deepLinkState = deepLinkUrl ? resolveDeepLink(deepLinkUrl) : undefined;
-  if (!webView && !deepLinkState) return;
+  const hasDestination = Boolean(webView || deepLinkState);
+  if (!hasDestination && !notificationId) return;
+
+  if (!hasDestination) {
+    // 이동할 경로가 없더라도 인증된 상태라면 알림 읽음 처리를 수행한다.
+    const authenticated = await validateSession();
+    if (authenticated && notificationId) {
+      notificationApi.markAsRead(notificationId).catch(() => {});
+    }
+    return;
+  }
 
   const savePendingTarget = () => {
-    if (deepLinkUrl) {
-      pendingDeepLink.save(deepLinkUrl, data.id);
-    } else {
-      pendingDeepLink.saveWebView(toWebViewUrl(data), data.appName ?? "", data.id);
+    if (deepLinkState && deepLinkUrl) {
+      pendingDeepLink.save(deepLinkUrl, notificationId);
+    } else if (webView && appUrl) {
+      pendingDeepLink.saveWebView(
+        toWebViewUrl(appUrl, data?.path),
+        data?.appName ?? "",
+        notificationId,
+      );
     }
   };
 
@@ -99,8 +114,8 @@ async function handleNotificationNavigation(
     return;
   }
 
-  if (data.id) {
-    notificationApi.markAsRead(data.id).catch(() => {});
+  if (notificationId) {
+    notificationApi.markAsRead(notificationId).catch(() => {});
   }
 
   if (deepLinkState) {
@@ -114,12 +129,14 @@ async function handleNotificationNavigation(
     return;
   }
 
-  navigation.dispatch(
-    CommonActions.navigate("AppWebView", {
-      appUrl: toWebViewUrl(data),
-      name: data.appName ?? "",
-    }),
-  );
+  if (webView && appUrl) {
+    navigation.dispatch(
+      CommonActions.navigate("AppWebView", {
+        appUrl: toWebViewUrl(appUrl, data?.path),
+        name: data?.appName ?? "",
+      }),
+    );
+  }
 }
 
 export function setupNotificationNavigation(navigationRef: NavigationRef) {

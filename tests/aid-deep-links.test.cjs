@@ -532,6 +532,42 @@ test("Landing validates the session in parallel with the 2s splash timer", async
   assert.deepEqual(cancelled.actions, []);
 });
 
+test("notifications with unresolvable paths still mark as read once authenticated, and never before login", async () => {
+  for (const data of [{ appUrl: "/unknown", id: "unknown-1" }, { id: "no-url-1" }]) {
+    const warm = createNotificationFixture({ authenticated: true });
+    warm.open({ data });
+    await warm.flush();
+    assert.deepEqual(warm.readIds, [data.id]);
+    assert.deepEqual(warm.actions, []);
+    assert.deepEqual(warm.resets, []);
+    assert.equal(warm.pendingDeepLink.peek(), null);
+
+    const cold = createNotificationFixture({
+      initialMessage: { data },
+      authenticated: true,
+      getCurrentRoute: () => ({ name: "Landing" }),
+    });
+    await cold.flush();
+    assert.deepEqual(cold.readIds, [data.id]);
+    assert.deepEqual(cold.actions, []);
+    assert.equal(cold.pendingDeepLink.peek(), null);
+
+    const unauthenticated = createNotificationFixture({ authenticated: false });
+    unauthenticated.open({ data });
+    await unauthenticated.flush();
+    assert.deepEqual(unauthenticated.readIds, []);
+    assert.deepEqual(unauthenticated.actions, []);
+    assert.equal(unauthenticated.pendingDeepLink.peek(), null);
+  }
+
+  const withoutId = createNotificationFixture({ authenticated: true });
+  withoutId.open({ data: { appUrl: "/unknown" } });
+  await withoutId.flush();
+  assert.equal(withoutId.validationRequests, 0);
+  assert.deepEqual(withoutId.readIds, []);
+  assert.deepEqual(withoutId.actions, []);
+});
+
 test("authenticated warm entry emits the recognized link", async () => {
   const fixture = createLinkingFixture();
   const emitted = [];
