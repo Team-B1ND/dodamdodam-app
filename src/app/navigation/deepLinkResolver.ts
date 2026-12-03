@@ -21,8 +21,11 @@ type AnyRoute = Pick<Route<string>, "name" | "params">;
 const isAidServiceRoute = (route?: AnyRoute) => route?.name === "AppIn" || (route?.name === "AppWebView" &&
   Boolean((route.params as RootStackParamList["AppWebView"] | undefined)?.aidAppId));
 
+// 미니앱 진입 대기 화면
+const isAidEntryRoute = (route?: AnyRoute) => route?.name === "AidEntry" || route?.name === "InAppLaunch";
+
 // 미니앱을 여는 중이거나 열려 있는 화면
-export const isAidRoute = (route?: AnyRoute) => route?.name === "AidEntry" || isAidServiceRoute(route);
+export const isAidRoute = (route?: AnyRoute) => isAidEntryRoute(route) || isAidServiceRoute(route);
 
 const withParentTab = (state: DeepLinkState): DeepLinkState => {
   if (state.routes.length !== 1) return state;
@@ -77,7 +80,7 @@ export function getWarmDeepLinkAction(state: DeepLinkState, rootState?: Navigati
   const route = state.routes[state.index ?? state.routes.length - 1];
   if (!route) return undefined;
   const current = rootState?.routes[rootState.index];
-  if (route.name === "AidEntry" && isAidServiceRoute(current)) {
+  if (isAidEntryRoute(route) && isAidServiceRoute(current)) {
     return StackActions.replace(route.name, route.params);
   }
   const nested = route.state;

@@ -233,27 +233,36 @@ test("warm AID links keep one Main route and back returns to the open form", () 
   assert.equal(linkedTabRouter.getStateForAction(tabState, CommonActions.goBack(), tabOptions), null);
 });
 
-test("an AID shortcut replaces an open mini-app or its intro, while preserving an unrelated WebView", () => {
-  const router = StackRouter({ initialRouteName: "Main" });
-  const options = { routeNames: ["Main", "AppIn", "AppWebView", "AidEntry"], routeParamList: {}, routeGetIdList: {} };
-  const home = router.getInitialState(options);
-  const link = resolveDeepLink("dodamdodam://apps/Second");
-  for (const action of [CommonActions.navigate("AppIn"), CommonActions.navigate("AppWebView", { aidAppId: "First" })]) {
-    const current = router.getStateForAction(home, action, options);
-    const opened = router.getStateForAction(current, resolver.getWarmDeepLinkAction(link, current), options);
-    assert.deepEqual(opened.routes.map(route => route.name), ["Main", "AidEntry"]);
-    assert.equal(opened.routes[1].params.appId, "Second");
-    assert.deepEqual(router.getStateForAction(opened, CommonActions.goBack(), options), home);
-  }
-  const web = router.getStateForAction(home, CommonActions.navigate("AppWebView"), options);
-  const opened = router.getStateForAction(web, resolver.getWarmDeepLinkAction(link, web), options);
-  assert.deepEqual(opened.routes.map(route => route.name), ["Main", "AppWebView", "AidEntry"]);
+test("an AID shortcut replaces an open mini-app or its intro on Android and iOS, while preserving an unrelated WebView", () => {
+  for (const [platform, entryScreen] of [["android", "AidEntry"], ["ios", "InAppLaunch"]]) {
+    const { resolver: platformResolver } = loadNavigation(platform);
+    const router = StackRouter({ initialRouteName: "Main" });
+    const options = { routeNames: ["Main", "AppIn", "AppWebView", entryScreen], routeParamList: {}, routeGetIdList: {} };
+    const home = router.getInitialState(options);
+    const link = platformResolver.resolveDeepLink("dodamdodam://apps/Second");
+    for (const action of [CommonActions.navigate("AppIn"), CommonActions.navigate("AppWebView", { aidAppId: "First" })]) {
+      const current = router.getStateForAction(home, action, options);
+      const opened = router.getStateForAction(current, platformResolver.getWarmDeepLinkAction(link, current), options);
+      assert.deepEqual(opened.routes.map(route => route.name), ["Main", entryScreen], platform);
+      assert.equal(opened.routes[1].params.appId, "Second");
+      assert.deepEqual(router.getStateForAction(opened, CommonActions.goBack(), options), home);
+    }
+    const web = router.getStateForAction(home, CommonActions.navigate("AppWebView"), options);
+    const opened = router.getStateForAction(web, platformResolver.getWarmDeepLinkAction(link, web), options);
+    assert.deepEqual(opened.routes.map(route => route.name), ["Main", "AppWebView", entryScreen], platform);
 
-  const shortcut = router.getStateForAction(home, CommonActions.navigate("AppWebView", { aidAppId: "First" }), options);
-  const returnToAid = resolver.getWarmDeepLinkAction(resolveDeepLink("dodamdodam://aid"), shortcut);
-  const list = router.getStateForAction(shortcut, returnToAid, options);
-  assert.deepEqual(list.routes.map(route => route.name), ["Main"]);
-  assert.deepEqual(list.routes[0].params, { screen: "Aid" });
+    assert.equal(platformResolver.isAidRoute({ name: entryScreen, params: { appId: "First" } }), true);
+    for (const action of [
+      CommonActions.navigate("AppWebView", { aidAppId: "First" }),
+      CommonActions.navigate(entryScreen, { appId: "First" }),
+    ]) {
+      const active = router.getStateForAction(home, action, options);
+      const returnToAid = platformResolver.getWarmDeepLinkAction(platformResolver.resolveDeepLink("dodamdodam://aid"), active);
+      const list = router.getStateForAction(active, returnToAid, options);
+      assert.deepEqual(list.routes.map(route => route.name), ["Main"], platform);
+      assert.deepEqual(list.routes[0].params, { screen: "Aid" });
+    }
+  }
 });
 
 test("opened notifications navigate on the current stack and initial notifications keep the parent tab", async () => {
