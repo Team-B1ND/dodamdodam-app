@@ -50,6 +50,7 @@ export const PersonalPeriodPicker = ({
                 <View style={styles.rowLeft}>
                   <Checkbox
                     size="small"
+                    checkboxCustomStyle={styles.checkbox}
                     selected={isChecked}
                     disabled={rowDisabled}
                     onPress={() => onToggle(period)}
@@ -106,6 +107,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 14,
+  },
+  checkbox: {
+    width: 22,
+    minWidth: 22,
   },
   slotLabel: {
     ...typo("Body1", "Regular"),

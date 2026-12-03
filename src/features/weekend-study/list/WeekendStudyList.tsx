@@ -1,8 +1,8 @@
-import React, { useCallback } from "react";
+import React, { useCallback, useRef } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { useTheme } from "@shared/theme";
 import { shapes, typo } from "@shared/tokens";
-import { EmptyState, FilledButton, useOverlay } from "@shared/ui";
+import { EmptyState, FilledButton } from "@shared/ui";
 import { FullMoonFace } from "@shared/icons/illustration";
 import { WeekendStudyCard } from "../card/WeekendStudyCard";
 import { WeekendStudyCardSkeleton } from "../card/WeekendStudyCardSkeleton";
@@ -12,7 +12,7 @@ import {
 } from "../hooks/useWeekendStudyList";
 import { formatDate, toKst, toYmd } from "../lib/date";
 import { formatPeriods } from "../lib/period";
-import { WeekendStudyCancelDialog } from "./WeekendStudyCancelDialog";
+import { useWeekendStudyCancel } from "../hooks/useWeekendStudyCancel";
 
 interface WeekendStudyListProps {
   isOpen: boolean;
@@ -48,7 +48,8 @@ const WeekendStudyListComponent = ({
   onRetry,
 }: WeekendStudyListProps) => {
   const { colors } = useTheme();
-  const overlay = useOverlay();
+  const { mutate: cancelWeekendStudy } = useWeekendStudyCancel();
+  const deletingRef = useRef(false);
   const personal = useWeekendStudyMyPersonal();
   const project = useWeekendStudyMyProject();
   const isError = personal.isError || project.isError;
@@ -62,20 +63,17 @@ const WeekendStudyListComponent = ({
     onRetry?.();
   }, [onRetry, refetchPersonal, refetchProject]);
 
-  const handleOpenCancelDialog = useCallback(
-    (id: string, isProject = false) => {
-      overlay.open(({ isOpen: dialogOpen, close, exit, setDimClickHandler }) => (
-        <WeekendStudyCancelDialog
-          id={id}
-          isProject={isProject}
-          isOpen={dialogOpen}
-          close={close}
-          exit={exit}
-          setDimClickHandler={setDimClickHandler}
-        />
-      ));
+  const handleDelete = useCallback(
+    (id: string) => {
+      if (deletingRef.current) return;
+      deletingRef.current = true;
+      cancelWeekendStudy(id, {
+        onSettled: () => {
+          deletingRef.current = false;
+        },
+      });
     },
-    [overlay],
+    [cancelWeekendStudy],
   );
 
   const hasData = personal.data !== undefined && project.data !== undefined;
@@ -132,7 +130,7 @@ const WeekendStudyListComponent = ({
             ]}
             onDelete={
               isOpen && entry.item.date >= today
-                ? () => handleOpenCancelDialog(entry.item.id)
+                ? () => handleDelete(entry.item.id)
                 : undefined
             }
           />
@@ -148,7 +146,7 @@ const WeekendStudyListComponent = ({
             ]}
             onDelete={
               isOpen && entry.item.isLeader && entry.item.date >= today
-                ? () => handleOpenCancelDialog(entry.item.id, true)
+                ? () => handleDelete(entry.item.id)
                 : undefined
             }
           />

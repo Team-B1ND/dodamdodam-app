@@ -12,21 +12,20 @@ import { useWeekendStudyPersonalApply } from "../hooks/useWeekendStudyPersonalAp
 import { formatDate, getUpcomingSunday } from "../lib/date";
 import {
   DEADLINE_CLOSED_MESSAGE,
-  formatDeadlineNotice,
 } from "../lib/deadline";
 import { PersonalPeriodPicker } from "./PersonalPeriodPicker";
 
 const EMPTY_PERIOD_ERROR = "시간을 1개 이상 선택해주세요.";
 
 export interface PersonalApplyFormProps {
-  onSuccess: (result: { date: string; periods: number[] }) => void;
+  onSuccess: () => void;
 }
 
 export const PersonalApplyForm = ({ onSuccess }: PersonalApplyFormProps) => {
   const { colors } = useTheme();
   const targetDate = useMemo(() => getUpcomingSunday(), []);
 
-  const { deadline, isOpen, isClosed } = useWeekendStudyDeadline();
+  const { isOpen, isClosed } = useWeekendStudyDeadline();
   const personalQuery = useWeekendStudyMyPersonal();
   const projectQuery = useWeekendStudyMyProject();
   const myPersonal = personalQuery.data;
@@ -103,10 +102,7 @@ export const PersonalApplyForm = ({ onSuccess }: PersonalApplyFormProps) => {
 
     setValidationError(null);
     const succeeded = await apply({ date: targetDate, periods }, existingPersonal);
-    if (succeeded) {
-      const all = [...new Set([...(existingPersonal?.periods ?? []), ...periods])];
-      onSuccess({ date: targetDate, periods: all.sort((a, b) => a - b) });
-    }
+    if (succeeded) onSuccess();
   }, [
     canApply,
     isLoading,
@@ -117,12 +113,6 @@ export const PersonalApplyForm = ({ onSuccess }: PersonalApplyFormProps) => {
     targetDate,
     onSuccess,
   ]);
-
-  const noticeText = isClosed
-    ? DEADLINE_CLOSED_MESSAGE
-    : isOpen
-      ? formatDeadlineNotice(deadline)
-      : null;
 
   return (
     <View style={styles.container}>
@@ -147,15 +137,8 @@ export const PersonalApplyForm = ({ onSuccess }: PersonalApplyFormProps) => {
           </View>
         ) : null}
 
-        {noticeText ? (
-          <Text
-            style={[
-              styles.notice,
-              { color: isClosed ? colors.status.error : colors.text.placeholder },
-            ]}
-          >
-            {noticeText}
-          </Text>
+        {isClosed ? (
+          <Text style={[styles.notice, { color: colors.status.error }]}>{DEADLINE_CLOSED_MESSAGE}</Text>
         ) : null}
 
         <View style={styles.dateRow}>

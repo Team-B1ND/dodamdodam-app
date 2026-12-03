@@ -42,6 +42,7 @@ export const useWeekendStudyPersonalApply = () => {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: weekendStudyQueryKeys.myPersonal });
       void queryClient.invalidateQueries({ queryKey: weekendStudyQueryKeys.myProject });
+      toast.success("개별 자습 신청이 완료되었어요.", { position: "top" });
     },
     onError: async (error) => {
       notifyApplyError(error);

@@ -24,7 +24,7 @@ import {
 } from "../hooks/useWeekendStudyList";
 import { useWeekendStudyRoomStatus } from "../hooks/useWeekendStudyRoomStatus";
 import { formatDate } from "../lib/date";
-import { DEADLINE_CLOSED_MESSAGE, formatDeadlineNotice } from "../lib/deadline";
+import { DEADLINE_CLOSED_MESSAGE } from "../lib/deadline";
 import { formatPeriodsWithHours } from "../lib/project";
 
 export interface RoomSelection {
@@ -242,7 +242,7 @@ const BoardSkeleton = () => (
 
 export const ProjectRoomStep = ({ date, selection, onChange, onNext }: ProjectRoomStepProps) => {
   const { colors } = useTheme();
-  const { deadline, isOpen, isClosed } = useWeekendStudyDeadline();
+  const { isOpen, isClosed } = useWeekendStudyDeadline();
   const query = useWeekendStudyRoomStatus(date);
   const rooms = query.data;
   const { data: myPersonal } = useWeekendStudyMyPersonal();
@@ -271,8 +271,6 @@ export const ProjectRoomStep = ({ date, selection, onChange, onNext }: ProjectRo
     ? `${selection.roomName} · ${formatPeriodsWithHours(selection.periods)}`
     : "시간표에서 실과 시간을 선택하세요";
 
-  const noticeText = isClosed ? DEADLINE_CLOSED_MESSAGE : isOpen ? formatDeadlineNotice(deadline) : null;
-
   return (
     <View style={styles.container}>
       <ScrollView
@@ -288,12 +286,8 @@ export const ProjectRoomStep = ({ date, selection, onChange, onNext }: ProjectRo
           </View>
         </View>
 
-        {noticeText ? (
-          <Text
-            style={[styles.notice, { color: isClosed ? colors.status.error : colors.text.placeholder }]}
-          >
-            {noticeText}
-          </Text>
+        {isClosed ? (
+          <Text style={[styles.notice, { color: colors.status.error }]}>{DEADLINE_CLOSED_MESSAGE}</Text>
         ) : null}
 
         {rooms === undefined && (query.isPending || query.isFetching) ? <BoardSkeleton /> : null}

@@ -13,11 +13,9 @@ import {
 import { useTheme } from "@shared/theme";
 import type { SegmentedButtonData } from "@shared/ui/buttons/SegmentedButton";
 import { SegmentedButton, TopNavBar } from "@shared/ui";
-import type { WeekendStudyApplyDoneParams } from "./types";
 
 type WeekendStudyApplyStackParamList = {
   WeekendStudyApply: undefined;
-  WeekendStudyApplyDone: WeekendStudyApplyDoneParams;
 };
 
 type WeekendStudyApplyNavigation = StackNavigationProp<
@@ -60,14 +58,7 @@ export const WeekendStudyApplyPage = () => {
     return () => subscription.remove();
   }, [inForm]);
 
-  const handlePersonalSuccess = useCallback(
-    (result: WeekendStudyApplyDoneParams) => {
-      navigation.replace("WeekendStudyApplyDone", result);
-    },
-    [navigation],
-  );
-
-  const handleProjectSuccess = useCallback(() => navigation.goBack(), [navigation]);
+  const handleSuccess = useCallback(() => navigation.goBack(), [navigation]);
 
   return (
     <SafeAreaView
@@ -85,7 +76,7 @@ export const WeekendStudyApplyPage = () => {
           <ProjectApplyForm
             date={targetDate}
             selection={confirmed}
-            onSuccess={handleProjectSuccess}
+            onSuccess={handleSuccess}
           />
         </View>
       ) : null}
@@ -97,7 +88,7 @@ export const WeekendStudyApplyPage = () => {
           </View>
 
           {activeTab === "personal" ? (
-            <PersonalApplyForm onSuccess={handlePersonalSuccess} />
+            <PersonalApplyForm onSuccess={handleSuccess} />
           ) : (
             <ProjectRoomStep
               date={targetDate}
