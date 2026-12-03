@@ -41,7 +41,7 @@ class AidShortcutModule(reactContext: ReactApplicationContext) : ReactContextBas
 
         val icon = AidWidgetIcons.load(context, iconUrl)?.let(Icon::createWithBitmap)
           ?: Icon.createWithResource(context, R.mipmap.ic_launcher)
-        val shortcut = ShortcutInfo.Builder(context, "aid:${appId.lowercase()}")
+        val shortcut = ShortcutInfo.Builder(context, "aid:$appId")
           .setShortLabel(name)
           .setIcon(icon)
           .setIntent(openAidApp(context, appId))
