@@ -1,10 +1,11 @@
 import React, { useCallback, useState } from "react";
 import { ActivityIndicator, Image, StyleSheet, Text, View } from "react-native";
-import { useFocusEffect } from "@react-navigation/native";
+import { StackActions, useFocusEffect } from "@react-navigation/native";
 import type { StackScreenProps } from "@react-navigation/stack";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { RootStackParamList } from "@app/navigation/navigationTypes";
 import { getActiveInApp } from "@entities/inapp/api/activeApps";
+import { getInAppRoute } from "@features/inapp";
 import { useTheme } from "@shared/theme";
 import { typo } from "@shared/tokens";
 import { FilledButton, TopNavBar } from "@shared/ui";
@@ -22,13 +23,15 @@ export const AidEntryPage = ({ route, navigation }: Props) => {
 
     // 링크에는 ID만 허용하고, 토큰을 전달할 서비스 주소는 서버에서 확인한다.
     getActiveInApp(route.params.appId)
-      .then(app => {
+      .then(async app => {
         if (!active) return;
         if (!app) {
           setError("unavailable");
           return;
         }
-        navigation.replace("AppWebView", { appUrl: app.appUrl, name: app.name, aidAppId: app.appId });
+        // 앱 안에서 열 때와 같이 소개를 다시 보지 않기로 한 미니앱만 바로 웹뷰로 연다.
+        const next = await getInAppRoute(app);
+        if (active) navigation.dispatch(StackActions.replace(next.name, next.params));
       })
       .catch(() => {
         if (active) setError("network");
