@@ -220,6 +220,13 @@ test("warm AID links keep one Main route and back returns to the open form", () 
     assert.deepEqual(router.getStateForAction(repeated, CommonActions.goBack(), options), form);
   }
 
+  const linked = open(form, "aid");
+  const covered = router.getStateForAction(linked, CommonActions.navigate("AidEntry", { appId: "Other" }), options);
+  const relinked = open(covered, "home");
+  assert.deepEqual(relinked.routes.map(route => route.name), ["Main", "OutSleepingApply", "LinkedTabs"]);
+  assert.equal(relinked.routes.at(-1).key, linked.routes.at(-1).key);
+  assert.deepEqual(relinked.routes.at(-1).params, { screen: "Home", params: undefined });
+
   const tabOptions = { ...options, routeNames: ["Home", "Aid"] };
   const linkedTabRouter = TabRouter({ initialRouteName: "Aid", backBehavior: "none" });
   const tabState = linkedTabRouter.getInitialState(tabOptions);
@@ -282,7 +289,7 @@ test("opened notifications navigate on the current stack and initial notificatio
 
     assert.deepEqual(resets, coldStart ? [resolveDeepLink("dodamdodam://apps/Mixed-Case")] : []);
     assert.deepEqual(actions, coldStart ? [] : [
-      CommonActions.navigate({ name: "LinkedTabs", params: { screen: "Aid", params: undefined }, path: undefined }),
+      CommonActions.navigate({ name: "LinkedTabs", params: { screen: "Aid", params: undefined }, path: undefined, pop: true }),
     ]);
   }
 });

@@ -94,5 +94,7 @@ export function getWarmDeepLinkAction(state: DeepLinkState, rootState?: Navigati
     name: coveredMain ? "LinkedTabs" : route.name,
     path: route.path,
     params: tab ? { ...route.params, screen: tab.name, params: tab.params } : route.params,
+    // 이미 열린 LinkedTabs가 다른 화면에 가려져 있으면 탭 네비게이터를 새로 쌓지 않고 그 화면으로 돌아간다.
+    pop: Boolean(coveredMain),
   });
 }
