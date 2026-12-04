@@ -1,7 +1,7 @@
 import React from "react";
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import Animated from "react-native-reanimated";
-import { SquircleView } from "react-native-figma-squircle";
+import { SquircleView } from "@shared/ui/squircle";
 import { useTheme } from "@shared/theme";
 import { typo } from "@shared/tokens";
 import { Bell } from "@shared/icons/mono";

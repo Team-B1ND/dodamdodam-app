@@ -5,7 +5,8 @@ import { useTheme } from "@shared/theme";
 import { typo } from "@shared/tokens";
 import { EmptyState } from "@shared/ui";
 import { Globe } from "@shared/icons/illustration";
-import { skipStorage } from "@entities/inapp/storage/skipStorage";
+import { addToHomeScreen } from "../AidShortcutSheet";
+import { getInAppRoute } from "../inAppLauncher";
 import { useInAppsSuspense } from "../useInApps";
 import { InAppGridSkeleton } from "./InAppGridSkeleton";
 import { styles } from "./styles";
@@ -13,9 +14,11 @@ import type { InApp } from "@entities/inapp/types";
 
 interface InAppGridProps {
   onEndReachedRef?: React.RefObject<(() => void) | null>;
+  /** 넘기면 아이콘을 길게 눌렀을 때 호출한다. 바로가기를 지원하지 않으면 넘기지 않는다. */
+  onLongPressApp?: (app: InApp) => void;
 }
 
-const InAppGridComponent = ({ onEndReachedRef }: InAppGridProps) => {
+const InAppGridComponent = ({ onEndReachedRef, onLongPressApp }: InAppGridProps) => {
   const { apps, loadingMore, fetchMore } = useInAppsSuspense();
   const { colors } = useTheme();
   const colorScheme = useColorScheme();
@@ -27,20 +30,8 @@ const InAppGridComponent = ({ onEndReachedRef }: InAppGridProps) => {
   }
 
   const handlePress = useCallback(async (app: InApp) => {
-    const skipped = await skipStorage.isSkipped(app.appId);
-    if (skipped) {
-      navigation.navigate("AppWebView", { appUrl: app.appUrl, name: app.name });
-    } else {
-      navigation.navigate("AppIn", {
-        appId: app.appId,
-        name: app.name,
-        subTitle: app.subtitle,
-        description: app.description,
-        iconUrl: app.iconUrl,
-        darkIconUrl: app.darkIconUrl,
-        appUrl: app.appUrl,
-      });
-    }
+    const route = await getInAppRoute(app);
+    navigation.navigate(route.name, route.params);
   }, [navigation]);
 
   if (apps.length === 0) {
@@ -52,20 +43,33 @@ const InAppGridComponent = ({ onEndReachedRef }: InAppGridProps) => {
   return (
     <>
       <View style={styles.grid}>
-        {apps.map((app) => (
-          <Pressable key={app.appId} style={styles.cell} onPress={() => handlePress(app)}>
-            <Image
-              source={{ uri: isDark && app.darkIconUrl ? app.darkIconUrl : app.iconUrl }}
-              style={styles.icon}
-            />
-            <Text
-              numberOfLines={2}
-              style={[typo("Caption2", "Medium"), styles.name, { color: colors.text.primary }]}
+        {apps.map((app) => {
+          const iconUri = isDark && app.darkIconUrl ? app.darkIconUrl : app.iconUrl;
+          return (
+            <Pressable
+              key={app.appId}
+              style={styles.cell}
+              accessibilityRole="button"
+              accessibilityActions={onLongPressApp && [{ name: "addToHomeScreen", label: addToHomeScreen }]}
+              onAccessibilityAction={onLongPressApp ? ({ nativeEvent }) => {
+                if (nativeEvent.actionName === "addToHomeScreen") onLongPressApp(app);
+              } : undefined}
+              onPress={() => handlePress(app)}
+              onLongPress={onLongPressApp ? () => onLongPressApp(app) : undefined}
             >
-              {app.name}
-            </Text>
-          </Pressable>
-        ))}
+              <Image
+                source={iconUri ? { uri: iconUri } : undefined}
+                style={styles.icon}
+              />
+              <Text
+                numberOfLines={2}
+                style={[typo("Caption2", "Medium"), styles.name, { color: colors.text.primary }]}
+              >
+                {app.name}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
       {loadingMore && <InAppGridSkeleton />}
     </>

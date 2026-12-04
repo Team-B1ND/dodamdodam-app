@@ -2,6 +2,7 @@ import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { env } from "@shared/config";
 import { tokenStorage } from "./tokenStorage";
 import { unregisterPushToken } from "@shared/lib/notification";
+import { clearWidgetData } from "@shared/lib/widget/clearWidgetData";
 import { toast } from "@shared/ui/toast/toastManager";
 
 const BASE_URL = env.API_BASE_URL;
@@ -51,6 +52,9 @@ const handleSessionExpired = async () => {
   // 로그아웃은 보장되어야 한다.
   await tokenStorage.clear();
   onSessionExpired?.();
+
+  // 이전 계정의 위젯 목록·선택값·캐시를 비운다.
+  await clearWidgetData();
 
   // 이미 만료된 토큰으로 나가는 정리 요청이라 실패해도 무방하다. 기다리지 않는다.
   void unregisterPushToken();
@@ -106,9 +110,11 @@ basicApiHandler.interceptors.response.use(
         return Promise.reject(error);
       }
 
-      const { data } = await axios.post(`${BASE_URL}/auth/refresh`, {
-        refreshToken,
-      });
+      const { data } = await axios.post(
+        `${BASE_URL}/auth/refresh`,
+        { refreshToken },
+        { timeout: 10000 },
+      );
 
       await tokenStorage.setTokens(
         data.data.access,
@@ -119,7 +125,16 @@ basicApiHandler.interceptors.response.use(
       return basicApiHandler(originalRequest);
     } catch (refreshError) {
       processQueue(refreshError);
-      await handleSessionExpired();
+
+      // 네트워크·서버 장애에는 기존 토큰을 유지한다. refresh 토큰이 명시적으로
+      // 거절된 경우에만 세션을 종료해야 일시적 장애로 강제 로그아웃되지 않는다.
+      const refreshStatus = axios.isAxiosError(refreshError)
+        ? refreshError.response?.status
+        : undefined;
+      if (refreshStatus === 400 || refreshStatus === 401 || refreshStatus === 403) {
+        await handleSessionExpired();
+      }
+
       return Promise.reject(refreshError);
     } finally {
       isRefreshing = false;

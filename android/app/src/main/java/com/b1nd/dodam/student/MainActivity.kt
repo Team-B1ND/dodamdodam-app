@@ -1,5 +1,6 @@
 package com.b1nd.dodam.student
 
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 
@@ -17,6 +18,17 @@ class MainActivity : ReactActivity() {
     // This is required for expo-splash-screen.
     setTheme(R.style.AppTheme);
     super.onCreate(null)
+  }
+
+  override fun onNewIntent(intent: Intent) {
+    val previous = getIntent()?.data
+    val returningFromAid = intent.action == Intent.ACTION_MAIN &&
+      intent.hasCategory(Intent.CATEGORY_LAUNCHER) && previous?.scheme == "dodamdodam" &&
+      previous.host == "apps" && previous.pathSegments.isNotEmpty()
+    // React Native may still be starting when Android restores this activity.
+    setIntent(intent)
+    // JS moves to the AID list only while a mini app is still on screen (linking.ts).
+    super.onNewIntent(if (returningFromAid) openDodam(this, "aid?source=launcher") else intent)
   }
 
   /**
