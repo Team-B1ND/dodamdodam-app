@@ -39,6 +39,7 @@
 		E279D63C9B984E5CA3C917AC /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5ECE8FEA92F497EBE77D0E4 /* NotificationService.swift */; };
 		F0C19D381F6C4E47B6783D91 /* MealProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28B31FED1B814A2894CB7FA4 /* MealProvider.swift */; };
 		F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11748412D0307B40044C1D9 /* AppDelegate.swift */; };
+		4E00F5A79A534C88861EAF17 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54BEFAF188D54D77B95D7F5F /* SceneDelegate.swift */; };
 		F5A763522FE2CF00004AD0B3 /* RNTimetableWidgetModule.m in Sources */ = {isa = PBXBuildFile; fileRef = F5A7634F2FE2CF00004AD0B3 /* RNTimetableWidgetModule.m */; };
 		F5A763532FE2CF00004AD0B3 /* RNMealWidgetModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5A7634D2FE2CF00004AD0B3 /* RNMealWidgetModule.swift */; };
 		F5A763542FE2CF00004AD0B3 /* RNTimetableWidgetModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5A763502FE2CF00004AD0B3 /* RNTimetableWidgetModule.swift */; };
@@ -128,6 +129,7 @@
 		E6F8478FC3554098AF8ADCA3 /* TimetableModel.swift */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = sourcecode.swift; name = TimetableModel.swift; path = Feature/Timetable/Model/TimetableModel.swift; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 		F11748412D0307B40044C1D9 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = dodamdodamapp/AppDelegate.swift; sourceTree = "<group>"; };
+		54BEFAF188D54D77B95D7F5F /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SceneDelegate.swift; path = dodamdodamapp/SceneDelegate.swift; sourceTree = "<group>"; };
 		F11748442D0722820044C1D9 /* dodamdodamapp-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "dodamdodamapp-Bridging-Header.h"; path = "dodamdodamapp/dodamdodamapp-Bridging-Header.h"; sourceTree = "<group>"; };
 		F5A7634C2FE2CF00004AD0B3 /* RNMealWidgetModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = RNMealWidgetModule.m; sourceTree = "<group>"; };
 		F5A7634D2FE2CF00004AD0B3 /* RNMealWidgetModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RNMealWidgetModule.swift; sourceTree = "<group>"; };
@@ -171,6 +173,7 @@
 			isa = PBXGroup;
 			children = (
 				F11748412D0307B40044C1D9 /* AppDelegate.swift */,
+				54BEFAF188D54D77B95D7F5F /* SceneDelegate.swift */,
 				F11748442D0722820044C1D9 /* dodamdodamapp-Bridging-Header.h */,
 				BB2F792B24A3F905000567C9 /* Supporting */,
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
@@ -671,6 +674,7 @@
 			files = (
 				9A2017113002A25E008AC312 /* WatchConnectivityBridge.swift in Sources */,
 				F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */,
+				4E00F5A79A534C88861EAF17 /* SceneDelegate.swift in Sources */,
 				F5A763522FE2CF00004AD0B3 /* RNTimetableWidgetModule.m in Sources */,
 				F5A763532FE2CF00004AD0B3 /* RNMealWidgetModule.swift in Sources */,
 				F5A763542FE2CF00004AD0B3 /* RNTimetableWidgetModule.swift in Sources */,
