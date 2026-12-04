@@ -32,6 +32,9 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # 기본값의 'tools' 패키지는 폐기되어 설치에 실패한다
+          packages: platform-tools
 
       - name: Create env.ts
         run: |
