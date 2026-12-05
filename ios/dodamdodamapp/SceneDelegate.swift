@@ -18,6 +18,16 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
           let factory = appDelegate.reactNativeFactory
     else { return }
 
+    if let window = appDelegate.window, window.rootViewController != nil {
+      self.window = window
+      window.windowScene = windowScene
+      window.makeKeyAndVisible()
+
+      self.scene(scene, openURLContexts: connectionOptions.urlContexts)
+      connectionOptions.userActivities.forEach { self.scene(scene, continue: $0) }
+      return
+    }
+
     let window = UIWindow(windowScene: windowScene)
     self.window = window
     appDelegate.window = window
