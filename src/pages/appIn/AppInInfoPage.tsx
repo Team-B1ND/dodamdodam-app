@@ -35,7 +35,7 @@ export const AppInInfoPage = () => {
   return (
     <SafeAreaView
       style={[styles.container, { backgroundColor: colors.background.default }]}
-      edges={["top", "bottom"]}
+      edges={["top", "bottom", "left", "right"]}
     >
       <TopNavBar left={<TopNavBar.BackButton onPress={() => navigation.goBack()} />} />
       <View style={styles.content}>
@@ -68,6 +68,9 @@ export const AppInInfoPage = () => {
             (navigation as any).replace("AppWebView", {
               appUrl: params.appUrl,
               name: params.name,
+              aidAppId: params.appId,
+              iconUrl: params.iconUrl,
+              darkIconUrl: params.darkIconUrl,
             });
           }}>서비스 시작하기</FilledButton>
         </View>

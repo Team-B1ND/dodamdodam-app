@@ -1,6 +1,6 @@
 {
   "name": "dodamdodam-app",
-  "version": "5.1.2",
+  "version": "5.2.0",
   "main": "index.ts",
   "scripts": {
     "start": "expo start --dev-client --clear",
@@ -9,10 +9,11 @@
     "prebuild": "LANG=en_US.UTF-8 expo prebuild",
     "pod-install": "LANG=en_US.UTF-8 pod install --project-directory=ios",
     "web": "expo start --web",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:aid": "node --test tests/aid-*.test.cjs"
   },
   "dependencies": {
-    "@b1nd/aid-kit": "^1.0.9",
+    "@b1nd/aid-kit": "^1.0.11",
     "@gorhom/bottom-sheet": "^5.2.8",
     "@react-native-community/datetimepicker": "^8.6.0",
     "@react-native-firebase/app": "^23.8.8",
@@ -33,6 +34,7 @@
     "expo-file-system": "~55.0.12",
     "expo-haptics": "~55.0.8",
     "expo-image-picker": "^55.0.12",
+    "expo-linking": "~55.0.17",
     "expo-location": "^55.1.4",
     "expo-notifications": "~55.0.13",
     "expo-secure-store": "^55.0.8",

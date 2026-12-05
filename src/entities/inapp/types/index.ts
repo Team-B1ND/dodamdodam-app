@@ -1,9 +1,9 @@
 export interface InApp {
   appId: string;
   name: string;
-  subtitle: string;
+  subtitle: string | null;
   description: string;
-  iconUrl: string;
+  iconUrl: string | null;
   darkIconUrl: string | null;
   appUrl: string;
 }
@@ -11,6 +11,11 @@ export interface InApp {
 export interface InAppPageResponse {
   content: InApp[];
   hasNext: boolean;
+}
+
+export interface WidgetSelection {
+  appIds: string[];
+  includeNewApps: boolean;
 }
 
 export interface InAppDetail {

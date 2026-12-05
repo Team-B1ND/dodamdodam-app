@@ -12,6 +12,15 @@ export {
   useOverlayAnimation,
   useSegmentedIndicator,
 } from "./animations";
-export { useHaptic } from "./useHaptic";
+export { useHaptic, triggerHaptic } from "./useHaptic";
 export type { HapticType } from "./useHaptic";
 export { useInfiniteScroll } from "./useInfiniteScroll";
+export {
+  useTabBarPosition,
+  useTabContentWidth,
+  useTabPageEdges,
+  useTabScrollPadding,
+  useUnfoldedLeftPadding,
+} from "./useTabLayout";
+export { useRealignOnWidthChange } from "./useRealignOnWidthChange";
+export type { TabBarPosition } from "./useTabLayout";

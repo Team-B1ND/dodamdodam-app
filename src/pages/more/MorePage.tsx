@@ -4,17 +4,18 @@ import { useNavigation } from "@react-navigation/native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "@shared/theme";
+import { useTabPageEdges, useTabScrollPadding } from "@shared/hooks";
 import { TopNavBar, RefreshView, Dialog, useOverlay } from "@shared/ui";
-import { Gear, File, People } from "@shared/icons/mono";
+import { Gear, File, People, Calendar } from "@shared/icons/mono";
 import { ProfileCard } from "@features/profile";
-import { InAppList } from "@features/inapp";
 import { userQueryKeys } from "@entities/user/api/queryKeys";
-import { inappQueryKeys } from "@entities/inapp/api/queryKeys";
 import type { User } from "@entities/user/types";
 import { MenuItem } from "./ui/MenuItem";
 
 export const MorePage = () => {
   const { colors } = useTheme();
+  const scrollPadding = useTabScrollPadding();
+  const edges = useTabPageEdges();
   const navigation = useNavigation<any>();
 
   const queryClient = useQueryClient();
@@ -23,6 +24,7 @@ export const MorePage = () => {
   const openSettings = useCallback(() => navigation.navigate("Settings"), [navigation]);
   const openEditProfile = useCallback(() => navigation.navigate("EditProfile"), [navigation]);
   const openTeamList = useCallback(() => navigation.navigate("TeamList"), [navigation]);
+  const openWeekendStudy = useCallback(() => navigation.navigate("WeekendStudy"), [navigation]);
 
   const showStudentCode = useCallback(() => {
     const user = queryClient.getQueryData<User>(userQueryKeys.me);
@@ -45,7 +47,7 @@ export const MorePage = () => {
   return (
     <SafeAreaView
       style={[styles.container, { backgroundColor: colors.background.default }]}
-      edges={["top"]}
+      edges={edges}
     >
       <TopNavBar
         right={<TopNavBar.IconButton icon={<Gear />} onPress={openSettings} />}
@@ -54,9 +56,9 @@ export const MorePage = () => {
       </TopNavBar>
       <RefreshView
         style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: scrollPadding }]}
         showsVerticalScrollIndicator={false}
-        queryKeys={[userQueryKeys.me, inappQueryKeys.activeApps]}
+        queryKeys={[userQueryKeys.me]}
       >
         <Suspense fallback={<ProfileCard.Skeleton />}>
           <ProfileCard onPress={openEditProfile} />
@@ -65,11 +67,8 @@ export const MorePage = () => {
         <View style={styles.section}>
           <MenuItem icon={<File />} title="내 학생코드 보기" onPress={showStudentCode} />
           <MenuItem icon={<People />} title="팀 확인하기" onPress={openTeamList} />
+          <MenuItem icon={<Calendar />} title="주말 자습" onPress={openWeekendStudy} />
         </View>
-
-        <Suspense fallback={<InAppList.Skeleton />}>
-          <InAppList />
-        </Suspense>
       </RefreshView>
     </SafeAreaView>
   );
@@ -85,7 +84,6 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     // 탭바가 콘텐츠 위에 떠 있어 그만큼 비워둔다. 다른 탭 화면과 같은 값.
-    paddingBottom: 140,
   },
   section: {
     paddingVertical: 4,
