@@ -43,7 +43,7 @@ jobs:
 
       - name: Create env.ts
         run: |
-          cat > src/shared/config/env.ts << 'EOF'
+          cat > src/shared/config/env.ts << EOF
           export const env = {
             API_BASE_URL: "${{ secrets.API_BASE_URL }}",
           };
