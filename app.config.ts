@@ -29,7 +29,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       "com.apple.developer.nfc.readersession.formats": ["TAG"],
     },
     config: {
-      usesNonExemptEncryption: false
+      usesNonExemptEncryption: false,
     },
     infoPlist: {
       NSAppTransportSecurity: {
