@@ -29,6 +29,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     entitlements: {
       "com.apple.developer.nfc.readersession.formats": ["TAG"],
     },
+    config: {
+      usesNonExemptEncryption: false,
+    },
     infoPlist: {
       NSAppTransportSecurity: {
         NSAllowsArbitraryLoads: true,

@@ -1,0 +1,133 @@
+name: Deploy iOS to TestFlight
+
+on:
+  push:
+    branches: [release]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-ios-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # macos-26 이미지에는 Xcode 26.x 만 있으므로 Xcode 27 전용 이미지를 쓴다.
+    # 로컬 개발 환경과 같은 Xcode 버전을 명시해 러너 이미지가 바뀌어도 빌드 환경이 고정되게 한다.
+    runs-on: xcode-27
+    timeout-minutes: 60
+
+    env:
+      LANG: en_US.UTF-8
+      ASC_KEY_PATH: ${{ github.workspace }}/../private_keys/AuthKey_${{ secrets.ASC_KEY_ID }}.p8
+      ARCHIVE_PATH: ${{ github.workspace }}/../build/dodamdodamapp.xcarchive
+      EXPORT_PATH: ${{ github.workspace }}/../build/export
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: '27.0'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Create env.ts
+        run: |
+          cat > src/shared/config/env.ts << 'EOF'
+          export const env = {
+            API_BASE_URL: "${{ secrets.API_BASE_URL }}",
+          };
+          EOF
+
+      # Xcode 프로젝트는 ios/GoogleService-Info.plist 를 참조한다 (git에는 없음)
+      - name: Decode GoogleService-Info.plist
+        env:
+          PLIST_BASE64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_BASE64 }}
+        run: echo "$PLIST_BASE64" | base64 -d > ios/GoogleService-Info.plist
+
+      # p12 에는 Apple Development(archive 서명용) + Apple Distribution(export 서명용) 인증서가 함께 들어 있어야 한다.
+      - name: Import signing certificates
+        uses: apple-actions/import-codesign-certs@v3
+        with:
+          p12-file-base64: ${{ secrets.IOS_DIST_CERT_P12_BASE64 }}
+          p12-password: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
+
+      - name: Write App Store Connect API key
+        env:
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+        run: |
+          mkdir -p "$(dirname "$ASC_KEY_PATH")"
+          echo "$ASC_KEY_P8_BASE64" | base64 -d > "$ASC_KEY_PATH"
+
+      - name: Cache CocoaPods
+        uses: actions/cache@v4
+        with:
+          path: ios/Pods
+          key: pods-${{ runner.os }}-${{ hashFiles('ios/Podfile.lock', 'pnpm-lock.yaml') }}
+          restore-keys: pods-${{ runner.os }}-
+
+      - name: Pod install
+        working-directory: ios
+        run: pod install
+
+      # 앱/워치/위젯/알림 확장 4개 타깃 모두 Automatic signing 이므로
+      # API Key 로 프로비저닝 프로파일을 자동 생성·갱신한다.
+      # 빌드 번호는 Version.xcconfig 의 고정값(1) 대신 "실행번호.시도번호"(예: 12.1)로
+      # 덮어써서 4개 타깃이 항상 같은 번호를 갖도록 한다. 점으로 구분해야
+      # 재실행(Re-run) 시에도 번호가 겹치지 않는다 (8.12 vs 81.2).
+      - name: Archive
+        run: |
+          xcodebuild archive \
+            -workspace ios/dodamdodamapp.xcworkspace \
+            -scheme dodamdodamapp \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$ARCHIVE_PATH" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "${{ secrets.ASC_KEY_ID }}" \
+            -authenticationKeyIssuerID "${{ secrets.ASC_ISSUER_ID }}" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }}.${{ github.run_attempt }}
+
+      # destination=upload 이면 export 와 동시에 App Store Connect(TestFlight)로 업로드된다.
+      - name: Export & upload to TestFlight
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" << 'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>destination</key>
+            <string>upload</string>
+            <key>teamID</key>
+            <string>6W7K4RM8WW</string>
+            <key>signingStyle</key>
+            <string>automatic</string>
+            <key>uploadSymbols</key>
+            <true/>
+            <key>manageAppVersionAndBuildNumber</key>
+            <false/>
+          </dict>
+          </plist>
+          EOF
+          xcodebuild -exportArchive \
+            -archivePath "$ARCHIVE_PATH" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$EXPORT_PATH" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "${{ secrets.ASC_KEY_ID }}" \
+            -authenticationKeyIssuerID "${{ secrets.ASC_ISSUER_ID }}"
