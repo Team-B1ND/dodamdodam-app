@@ -11,8 +11,9 @@ concurrency:
 
 jobs:
   deploy:
-    # 로컬 개발 환경(Xcode 27)과 맞추기 위해 최신 macOS 이미지 + 최신 안정 Xcode를 사용한다.
-    runs-on: macos-26
+    # macos-26 이미지에는 Xcode 26.x 만 있으므로 Xcode 27 전용 이미지를 쓴다.
+    # 로컬 개발 환경과 같은 Xcode 버전을 명시해 러너 이미지가 바뀌어도 빌드 환경이 고정되게 한다.
+    runs-on: xcode-27
     timeout-minutes: 60
 
     env:
@@ -28,7 +29,7 @@ jobs:
       - name: Select Xcode
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: latest-stable
+          xcode-version: '27.0'
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -87,7 +88,6 @@ jobs:
       # 재실행(Re-run) 시에도 번호가 겹치지 않는다 (8.12 vs 81.2).
       - name: Archive
         run: |
-          set -o pipefail
           xcodebuild archive \
             -workspace ios/dodamdodamapp.xcworkspace \
             -scheme dodamdodamapp \
@@ -98,13 +98,11 @@ jobs:
             -authenticationKeyPath "$ASC_KEY_PATH" \
             -authenticationKeyID "${{ secrets.ASC_KEY_ID }}" \
             -authenticationKeyIssuerID "${{ secrets.ASC_ISSUER_ID }}" \
-            CURRENT_PROJECT_VERSION=${{ github.run_number }}.${{ github.run_attempt }} \
-            | tee "$RUNNER_TEMP/xcodebuild-archive.log"
+            CURRENT_PROJECT_VERSION=${{ github.run_number }}.${{ github.run_attempt }}
 
       # destination=upload 이면 export 와 동시에 App Store Connect(TestFlight)로 업로드된다.
       - name: Export & upload to TestFlight
         run: |
-          set -o pipefail
           cat > "$RUNNER_TEMP/ExportOptions.plist" << 'EOF'
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -132,13 +130,4 @@ jobs:
             -allowProvisioningUpdates \
             -authenticationKeyPath "$ASC_KEY_PATH" \
             -authenticationKeyID "${{ secrets.ASC_KEY_ID }}" \
-            -authenticationKeyIssuerID "${{ secrets.ASC_ISSUER_ID }}" \
-            | tee "$RUNNER_TEMP/xcodebuild-export.log"
-
-      - name: Upload build logs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ios-build-logs
-          path: ${{ runner.temp }}/xcodebuild-*.log
-          retention-days: 7
+            -authenticationKeyIssuerID "${{ secrets.ASC_ISSUER_ID }}"
